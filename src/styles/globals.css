@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  overflow: hidden;
+  background-color: #e0e7ff;
+  background-image: radial-gradient(#a5b4fc 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.neo-border {
+  border: 3px solid black;
+}
+
+.neo-btn {
+  transition: all 0.1s ease-in-out;
+}
+
+.neo-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #000000;
+}
+
+.level-card {
+  transition: all 0.2s;
+}
+
+.level-card:hover:not(.locked) {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px 0px #000000;
+}
+
+.locked {
+  background-color: #e2e8f0;
+  cursor: not-allowed;
+  opacity: 0.7;
+  background-image: repeating-linear-gradient(
+    45deg,
+    #cbd5e1 0,
+    #cbd5e1 1px,
+    transparent 0,
+    transparent 50%
+  );
+  background-size: 10px 10px;
+}
+
+.code-editor {
+  font-family: 'Fira Code', monospace;
+  background-color: #ffffff;
+  color: #000000;
+  line-height: 1.6;
+}
+
+.action-item .btn-delete {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.action-item:hover .btn-delete {
+  opacity: 1;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: #fff;
+  border-left: 2px solid black;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #000;
+  border: 2px solid #fff;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #333;
+}

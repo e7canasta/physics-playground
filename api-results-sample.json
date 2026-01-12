@@ -1,0 +1,193 @@
+{
+  "api_url": "http://localhost:8000",
+  "input_file": "commands_example.txt",
+  "total_commands": 8,
+  "successful": 8,
+  "failed": 0,
+  "results": [
+    {
+      "command": "add a circle in the middle",
+      "success": true,
+      "result": {
+        "tool": "add",
+        "params": {
+          "shape": "circle",
+          "location": "center",
+          "size": 1.0,
+          "rotation": 0,
+          "friction": 0.1,
+          "restitution": 0.0,
+          "mass": 1.0,
+          "delay": 0.0,
+          "static": null,
+          "velocity": [
+            0.0,
+            0.0
+          ],
+          "color": "red"
+        }
+      }
+    },
+    {
+      "command": "add a long line in the middle",
+      "success": true,
+      "result": {
+        "tool": "add",
+        "params": {
+          "shape": "line",
+          "location": "center",
+          "size": 5.0,
+          "rotation": 0,
+          "friction": 0.1,
+          "restitution": 0.0,
+          "mass": 1.0,
+          "delay": 0.0,
+          "static": null,
+          "velocity": [
+            0.0,
+            0.0
+          ],
+          "color": "red"
+        }
+      }
+    },
+    {
+      "command": "add a circle at 2, 2",
+      "success": true,
+      "result": {
+        "tool": "add",
+        "params": {
+          "shape": "circle",
+          "location": "2, 2",
+          "size": 1.0,
+          "rotation": 0,
+          "friction": 0.1,
+          "restitution": 0.0,
+          "mass": 1.0,
+          "delay": 0.0,
+          "static": null,
+          "velocity": [
+            0.0,
+            0.0
+          ],
+          "color": "red"
+        }
+      }
+    },
+    {
+      "command": "add a wide line at the bottom",
+      "success": true,
+      "result": {
+        "tool": "add",
+        "params": {
+          "shape": "line",
+          "location": "bottom-center",
+          "size": 8.0,
+          "rotation": 0,
+          "friction": 0.1,
+          "restitution": 0.0,
+          "mass": 1.0,
+          "delay": 0.0,
+          "static": null,
+          "velocity": [
+            0.0,
+            0.0
+          ],
+          "color": "red"
+        }
+      }
+    },
+    {
+      "command": "add a heavy block at 5, 3",
+      "success": true,
+      "result": {
+        "tool": "add",
+        "params": {
+          "shape": "square",
+          "location": "5, 3",
+          "size": 1.0,
+          "rotation": 0,
+          "friction": 0.1,
+          "restitution": 0.0,
+          "mass": 10.0,
+          "delay": 0.0,
+          "static": null,
+          "velocity": [
+            0.0,
+            0.0
+          ],
+          "color": "red"
+        }
+      }
+    },
+    {
+      "command": "add a heavy ball in the top left",
+      "success": true,
+      "result": {
+        "tool": "add",
+        "params": {
+          "shape": "circle",
+          "location": "top-left",
+          "size": 1.0,
+          "rotation": 0,
+          "friction": 0.1,
+          "restitution": 0.0,
+          "mass": 10.0,
+          "delay": 0.0,
+          "static": null,
+          "velocity": [
+            0.0,
+            0.0
+          ],
+          "color": "red"
+        }
+      }
+    },
+    {
+      "command": "add a heavy ball in the top left after 1 second",
+      "success": true,
+      "result": {
+        "tool": "add",
+        "params": {
+          "shape": "circle",
+          "location": "top-left",
+          "size": 1.0,
+          "rotation": 0,
+          "friction": 0.1,
+          "restitution": 0.0,
+          "mass": 10.0,
+          "delay": 1.0,
+          "static": null,
+          "velocity": [
+            0.0,
+            0.0
+          ],
+          "color": "red"
+        }
+      }
+    },
+    {
+      "command": "add a heavy square at 14, 1, delayed by 2 seconds",
+      "success": true,
+      "result": {
+        "tool": "add",
+        "params": {
+          "shape": "square",
+          "location": "14, 1",
+          "size": 1.0,
+          "rotation": 0,
+          "friction": 0.1,
+          "restitution": 0.0,
+          "mass": 10.0,
+          "delay": 2.0,
+          "static": null,
+          "velocity": [
+            0.0,
+            0.0
+          ],
+          "color": "red"
+        }
+      }
+    }
+  ]
+}
