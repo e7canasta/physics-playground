@@ -1,0 +1,92 @@
+{
+  "version": "1.0.0",
+  "id": 0,
+  "title": "Tutorial",
+  "difficulty": 1,
+  "description": "Welcome! Press RUN to start the simulation. The ball will move on its own.",
+
+  "world": {
+    "gravity": [0, 1],
+    "bounds": [0, 0, 20, 15],
+    "backgroundColor": "#1a1a2e"
+  },
+
+  "entities": [
+    {
+      "id": "floor",
+      "type": "floor",
+      "position": [10, 15.25],
+      "shape": {
+        "type": "rectangle",
+        "width": 20,
+        "height": 1
+      },
+      "physics": {
+        "static": true
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      }
+    },
+    {
+      "id": "player_ball",
+      "type": "ball",
+      "position": [2, 13.5],
+      "shape": {
+        "type": "circle",
+        "radius": 0.4
+      },
+      "physics": {
+        "static": false,
+        "restitution": 0.6,
+        "friction": 0,
+        "frictionAir": 0,
+        "frictionStatic": 0,
+        "velocity": [10, 0]
+      },
+      "visual": {
+        "color": "#3B82F6",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "PlayerBall"
+    },
+    {
+      "id": "goal",
+      "type": "goal",
+      "position": [18, 13],
+      "shape": {
+        "type": "rectangle",
+        "width": 2,
+        "height": 2.4
+      },
+      "physics": {
+        "static": true,
+        "sensor": true
+      },
+      "visual": {
+        "color": "#F59E0B",
+        "opacity": 0.3,
+        "strokeColor": "#000000",
+        "strokeWidth": 2
+      },
+      "label": "GoalZone"
+    }
+  ],
+
+  "winCondition": {
+    "type": "collision",
+    "entities": ["player_ball", "goal"]
+  },
+
+  "solution": {
+    "starThresholds": [0, 1],
+    "hint": "Just press the green RUN button!",
+    "exampleCommands": [],
+    "solution": "// No code needed!"
+  },
+
+  "tags": ["tutorial", "beginner", "introduction"]
+}

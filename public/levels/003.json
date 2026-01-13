@@ -1,0 +1,95 @@
+{
+  "version": "1.0.0",
+  "id": 3,
+  "title": "The Bounce",
+  "difficulty": 2,
+  "description": "High velocity incoming! How can you redirect the ball into the goal?",
+
+  "world": {
+    "gravity": [0, 1],
+    "bounds": [0, 0, 20, 15],
+    "backgroundColor": "#1a1a2e"
+  },
+
+  "entities": [
+    {
+      "id": "wall_center",
+      "type": "wall",
+      "position": [10, 3],
+      "shape": {
+        "type": "rectangle",
+        "width": 0.4,
+        "height": 6
+      },
+      "physics": {
+        "static": true
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "CenterWall"
+    },
+    {
+      "id": "player_ball",
+      "type": "ball",
+      "position": [2, 1.2],
+      "shape": {
+        "type": "circle",
+        "radius": 0.4
+      },
+      "physics": {
+        "static": false,
+        "restitution": 1.0,
+        "friction": 0,
+        "frictionAir": 0.001,
+        "velocity": [12, 12]
+      },
+      "visual": {
+        "color": "#3B82F6",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "PlayerBall"
+    },
+    {
+      "id": "goal",
+      "type": "goal",
+      "position": [18, 2],
+      "shape": {
+        "type": "rectangle",
+        "width": 2,
+        "height": 2
+      },
+      "physics": {
+        "static": true,
+        "sensor": true
+      },
+      "visual": {
+        "color": "#F59E0B",
+        "opacity": 0.3,
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "GoalZone"
+    }
+  ],
+
+  "winCondition": {
+    "type": "collision",
+    "entities": ["player_ball", "goal"]
+  },
+
+  "solution": {
+    "starThresholds": [1, 2],
+    "hint": "Add a centered platform at the bottom to reflect the ball towards the goal.",
+    "exampleCommands": [
+      "add a static bouncy wide line at the bottom",
+      "add a platform at the bottom center"
+    ],
+    "solution": "add a static bouncy wide line at the bottom"
+  },
+
+  "tags": ["intermediate", "bounce", "reflection", "physics"]
+}

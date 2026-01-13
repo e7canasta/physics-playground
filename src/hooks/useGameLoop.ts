@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import Matter from 'matter-js';
 import { useGameStore } from '@/store/gameStore';
+import { perfBudget } from '@/lib/performance/PerformanceBudget';
 
 /**
  * Hook that manages the game loop:
@@ -30,8 +31,10 @@ export function useGameLoop(
       // Start the physics runner
       Matter.Runner.run(runner, engine);
 
-      // Game loop
+      // Game loop with performance monitoring
       const gameLoop = () => {
+        perfBudget.startFrame();
+
         const currentTime = performance.now();
         const elapsed = currentTime - startTime;
 
@@ -39,19 +42,23 @@ export function useGameLoop(
         updateTime(elapsed);
 
         // Process delayed events
-        eventQueue.forEach((event, index) => {
-          if (!event.executed && elapsed >= event.delay) {
-            console.log(`[useGameLoop] Executing event ${index} at ${(elapsed / 1000).toFixed(2)}s (delay was ${(event.delay / 1000).toFixed(2)}s)`);
-            event.action();
-            event.executed = true;
+        perfBudget.measure('gameLogic', () => {
+          eventQueue.forEach((event, index) => {
+            if (!event.executed && elapsed >= event.delay) {
+              console.log(`[useGameLoop] Executing event ${index} at ${(elapsed / 1000).toFixed(2)}s (delay was ${(event.delay / 1000).toFixed(2)}s)`);
+              event.action();
+              event.executed = true;
+            }
+          });
+
+          // Check win condition
+          if (winCondition && winCondition()) {
+            endGame(true);
+            return; // Stop loop
           }
         });
 
-        // Check win condition
-        if (winCondition && winCondition()) {
-          endGame(true);
-          return; // Stop loop
-        }
+        perfBudget.endFrame();
 
         // Continue loop if still playing
         if (useGameStore.getState().isPlaying && !useGameStore.getState().isFinished) {
