@@ -7,7 +7,7 @@ export const level07: Level = {
   title: "Newton's Cradle",
   difficulty: 4,
   desc: "A chain reaction! The ball is part of a Newton's cradle. How can we get things moving?",
-  hint: 'Add heavy circles on the left and right to start the motion. You may need to time them carefully.',
+  hint: 'Add heavy circles on the left and right to start the motion. You may need to time them carefully xD.',
   stars: [2, 4],
   solution: `Add a heavy circle in the top left. Add a heavy circle in the top right, delayed by 10 seconds.`,
   setup: (World, Bodies, world) => {

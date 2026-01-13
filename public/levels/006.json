@@ -1,0 +1,134 @@
+{
+  "version": "1.0.0",
+  "id": 6,
+  "title": "Catapult",
+  "difficulty": 3,
+  "description": "Launch the ball into the goal! Can you time it right?",
+
+  "world": {
+    "gravity": [0, 1],
+    "bounds": [0, 0, 20, 15],
+    "backgroundColor": "#1a1a2e"
+  },
+
+  "entities": [
+    {
+      "id": "ramp",
+      "type": "platform",
+      "position": [2, 11.5],
+      "shape": {
+        "type": "rectangle",
+        "width": 4,
+        "height": 0.1
+      },
+      "physics": {
+        "static": true,
+        "angle": 11.25
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "Ramp"
+    },
+    {
+      "id": "catapult_arm",
+      "type": "platform",
+      "position": [10, 12.8],
+      "shape": {
+        "type": "rectangle",
+        "width": 12,
+        "height": 0.2
+      },
+      "physics": {
+        "static": false,
+        "mass": 0.1
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "CatapultArm"
+    },
+    {
+      "id": "pivot",
+      "type": "platform",
+      "position": [10, 13.4],
+      "shape": {
+        "type": "rectangle",
+        "width": 0.4,
+        "height": 1.2
+      },
+      "physics": {
+        "static": true
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "Pivot"
+    },
+    {
+      "id": "player_ball",
+      "type": "ball",
+      "position": [1, 8],
+      "shape": {
+        "type": "circle",
+        "radius": 0.4
+      },
+      "physics": {
+        "static": false,
+        "restitution": 0.0,
+        "friction": 0.0,
+        "mass": 0.01
+      },
+      "visual": {
+        "color": "#3B82F6",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "PlayerBall"
+    },
+    {
+      "id": "goal",
+      "type": "goal",
+      "position": [18, 2],
+      "shape": {
+        "type": "rectangle",
+        "width": 4,
+        "height": 4
+      },
+      "physics": {
+        "static": true,
+        "sensor": true
+      },
+      "visual": {
+        "color": "#F59E0B",
+        "opacity": 0.3,
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "GoalZone"
+    }
+  ],
+
+  "winCondition": {
+    "type": "collision",
+    "entities": ["player_ball", "goal"]
+  },
+
+  "solution": {
+    "starThresholds": [1, 2],
+    "hint": "Drop a heavy object in the right place at the right time to send the ball flying.",
+    "exampleCommands": [
+      "add a heavy square at 14, 1, delayed by 2 seconds"
+    ],
+    "solution": "add a heavy square at 14, 1, delayed by 2 seconds"
+  },
+
+  "tags": ["advanced", "catapult", "timing", "projectile"],
+  "author": "FunctionGemma Team"
+}

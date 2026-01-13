@@ -77,8 +77,17 @@ export interface PhysicsProperties {
   /** Initial velocity [vx, vy] */
   velocity?: [number, number];
 
+  /** Angular velocity (rotation speed) */
+  angularVelocity?: number;
+
   /** Whether this is a sensor (no collision, only triggers) */
   sensor?: boolean;
+
+  /** Infinite inertia (prevents rotation from collisions) */
+  inertia?: number | 'Infinity';
+
+  /** Collision slop (minimum penetration before collision) */
+  slop?: number;
 }
 
 /**
@@ -97,6 +106,128 @@ export interface VisualProperties {
   /** Stroke width in pixels */
   strokeWidth?: number;
 }
+
+// ============================================================================
+// Schema v1.1.0 Extensions
+// ============================================================================
+
+/**
+ * Behavior types (v1.1.0+)
+ * Behaviors define programmatic animations/movements
+ */
+export type BehaviorType = 'rotate' | 'oscillate' | 'follow_path' | 'shake';
+
+/**
+ * Behavior definition (v1.1.0+)
+ * Adds dynamic movement to entities
+ */
+export interface BehaviorDefinition {
+  /** Behavior type */
+  type: BehaviorType;
+
+  /** Whether behavior is enabled */
+  enabled?: boolean;
+
+  // Rotate behavior
+  /** Rotation speed (radians per frame) */
+  speed?: number;
+
+  // Oscillate behavior
+  /** Axis to oscillate along */
+  axis?: 'x' | 'y';
+  /** Range of movement (grid units) */
+  range?: number;
+  /** Frequency/speed of oscillation */
+  frequency?: number;
+
+  // Follow path behavior (future)
+  /** Path waypoints in grid coordinates */
+  path?: Array<[number, number]>;
+  /** Whether path loops */
+  loop?: boolean;
+}
+
+/**
+ * Constraint types (v1.1.0+)
+ */
+export type ConstraintType = 'point' | 'distance' | 'revolute' | 'prismatic';
+
+/**
+ * Constraint render properties (v1.1.0+)
+ */
+export interface ConstraintRenderProperties {
+  /** Whether constraint is visible */
+  visible?: boolean;
+  /** Line color */
+  strokeColor?: string;
+  /** Line width */
+  lineWidth?: number;
+}
+
+/**
+ * Constraint definition (v1.1.0+)
+ * Connects entities together (ropes, chains, hinges)
+ */
+export interface ConstraintDefinition {
+  /** Unique constraint ID */
+  id: string;
+
+  /** Constraint type */
+  type: ConstraintType;
+
+  // Point A (anchor)
+  /** World position of point A */
+  pointA?: [number, number];
+  /** Entity ID for bodyA (mutually exclusive with pointA) */
+  entityA?: string;
+
+  // Point B (target)
+  /** World position of point B */
+  pointB?: [number, number];
+  /** Entity ID for bodyB */
+  entityB?: string;
+
+  // Properties
+  /** Stiffness (0-1, how rigid the constraint is) */
+  stiffness?: number;
+  /** Damping (0-1, reduces oscillation) */
+  damping?: number;
+  /** Rest length (grid units) */
+  length?: number;
+
+  // Visual
+  /** Render properties */
+  render?: ConstraintRenderProperties;
+}
+
+/**
+ * Event action types (v1.1.0+)
+ */
+export type EventActionType = 'spawn' | 'destroy' | 'set_velocity' | 'apply_force';
+
+/**
+ * Event definition (v1.1.0+)
+ * Timed actions during gameplay
+ */
+export interface EventDefinition {
+  /** Delay in seconds before executing */
+  delay: number;
+
+  /** Action to perform */
+  action: EventActionType;
+
+  // Spawn action
+  /** Entity to spawn (full definition) */
+  entity?: EntityDefinition;
+
+  // Other actions
+  /** Target entity ID */
+  target?: string;
+  /** Action-specific parameters */
+  params?: Record<string, any>;
+}
+
+// ============================================================================
 
 /**
  * Entity definition in the level.
@@ -122,6 +253,9 @@ export interface EntityDefinition {
 
   /** Custom label for debugging */
   label?: string;
+
+  /** Behaviors (v1.1.0+) - animations/movements */
+  behaviors?: BehaviorDefinition[];
 }
 
 /**
@@ -215,6 +349,13 @@ export interface LevelDefinition {
 
   /** Solution metadata */
   solution: SolutionDefinition;
+
+  // v1.1.0+ features
+  /** Constraints (ropes, chains, hinges) */
+  constraints?: ConstraintDefinition[];
+
+  /** Timed events (delayed spawning, actions) */
+  events?: EventDefinition[];
 
   // Optional metadata
   /** Author name (for community levels) */

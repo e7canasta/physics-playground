@@ -1,0 +1,126 @@
+{
+  "version": "1.1.0",
+  "id": 5,
+  "title": "Timing is Key",
+  "difficulty": 3,
+  "description": "The goal is moving! Push the ball off the ledge so it lands in the moving target.",
+
+  "world": {
+    "gravity": [0, 1],
+    "bounds": [0, 0, 20, 15],
+    "backgroundColor": "#1a1a2e"
+  },
+
+  "entities": [
+    {
+      "id": "rotating_cross",
+      "type": "obstacle",
+      "position": [8, 4],
+      "shape": {
+        "type": "rectangle",
+        "width": 7,
+        "height": 0.2
+      },
+      "physics": {
+        "static": true
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "RotatingCross",
+      "behaviors": [
+        {
+          "type": "rotate",
+          "speed": -0.01
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "type": "platform",
+      "position": [8, 7.8],
+      "shape": {
+        "type": "rectangle",
+        "width": 14,
+        "height": 0.4
+      },
+      "physics": {
+        "static": true
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "Platform"
+    },
+    {
+      "id": "player_ball",
+      "type": "ball",
+      "position": [2.1, 7],
+      "shape": {
+        "type": "circle",
+        "radius": 0.4
+      },
+      "physics": {
+        "static": false,
+        "restitution": 0.5,
+        "friction": 0.1
+      },
+      "visual": {
+        "color": "#3B82F6",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "PlayerBall"
+    },
+    {
+      "id": "moving_goal",
+      "type": "goal",
+      "position": [10, 13],
+      "shape": {
+        "type": "rectangle",
+        "width": 2.4,
+        "height": 2.4
+      },
+      "physics": {
+        "static": true,
+        "sensor": true
+      },
+      "visual": {
+        "color": "#F59E0B",
+        "opacity": 0.3,
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "GoalZone",
+      "behaviors": [
+        {
+          "type": "oscillate",
+          "axis": "x",
+          "range": 8,
+          "frequency": 0.002
+        }
+      ]
+    }
+  ],
+
+  "winCondition": {
+    "type": "collision",
+    "entities": ["player_ball", "moving_goal"]
+  },
+
+  "solution": {
+    "starThresholds": [1, 2],
+    "hint": "Add a heavy ball on the top left after a short delay to drop the ball onto the platform.",
+    "exampleCommands": [
+      "add a heavy ball in the top left after 1 second"
+    ],
+    "solution": "add a heavy ball in the top left after 1 second"
+  },
+
+  "tags": ["advanced", "timing", "moving-target", "delay"],
+  "author": "FunctionGemma Team"
+}

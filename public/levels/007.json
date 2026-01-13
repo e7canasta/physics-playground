@@ -1,0 +1,360 @@
+{
+  "version": "1.1.0",
+  "id": 7,
+  "title": "Newton's Cradle",
+  "difficulty": 4,
+  "description": "A chain reaction! The ball is part of a Newton's cradle. How can we get things moving?",
+
+  "world": {
+    "gravity": [0, 1],
+    "bounds": [0, 0, 20, 15],
+    "backgroundColor": "#1a1a2e"
+  },
+
+  "entities": [
+    {
+      "id": "cradle_ball_1",
+      "type": "obstacle",
+      "position": [8, 6],
+      "shape": {
+        "type": "circle",
+        "radius": 0.5
+      },
+      "physics": {
+        "static": false,
+        "restitution": 0.1,
+        "friction": 0,
+        "frictionAir": 0,
+        "inertia": "Infinity",
+        "slop": 0.01
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "CradleBall1"
+    },
+    {
+      "id": "cradle_ball_2",
+      "type": "obstacle",
+      "position": [9.05, 6],
+      "shape": {
+        "type": "circle",
+        "radius": 0.5
+      },
+      "physics": {
+        "static": false,
+        "restitution": 0.1,
+        "friction": 0,
+        "frictionAir": 0,
+        "inertia": "Infinity",
+        "slop": 0.01
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "CradleBall2"
+    },
+    {
+      "id": "cradle_ball_3",
+      "type": "obstacle",
+      "position": [10.1, 6],
+      "shape": {
+        "type": "circle",
+        "radius": 0.5
+      },
+      "physics": {
+        "static": false,
+        "restitution": 0.1,
+        "friction": 0,
+        "frictionAir": 0,
+        "inertia": "Infinity",
+        "slop": 0.01
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "CradleBall3"
+    },
+    {
+      "id": "cradle_ball_4",
+      "type": "obstacle",
+      "position": [11.15, 6],
+      "shape": {
+        "type": "circle",
+        "radius": 0.5
+      },
+      "physics": {
+        "static": false,
+        "restitution": 0.1,
+        "friction": 0,
+        "frictionAir": 0,
+        "inertia": "Infinity",
+        "slop": 0.01
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "CradleBall4"
+    },
+    {
+      "id": "cradle_ball_5",
+      "type": "obstacle",
+      "position": [12.2, 6],
+      "shape": {
+        "type": "circle",
+        "radius": 0.5
+      },
+      "physics": {
+        "static": false,
+        "restitution": 0.1,
+        "friction": 0,
+        "frictionAir": 0,
+        "inertia": "Infinity",
+        "slop": 0.01
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "CradleBall5"
+    },
+    {
+      "id": "ramp",
+      "type": "platform",
+      "position": [4, 5.5],
+      "shape": {
+        "type": "rectangle",
+        "width": 7,
+        "height": 0.2
+      },
+      "physics": {
+        "static": true,
+        "angle": 15,
+        "friction": 0.01,
+        "frictionStatic": 0.01,
+        "restitution": 0.1
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "Ramp"
+    },
+    {
+      "id": "tunnel_wall_1",
+      "type": "wall",
+      "position": [14.5, 6.6],
+      "shape": {
+        "type": "rectangle",
+        "width": 3,
+        "height": 0.2
+      },
+      "physics": {
+        "static": true
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "TunnelWall1"
+    },
+    {
+      "id": "tunnel_wall_2",
+      "type": "wall",
+      "position": [15.25, 5.4],
+      "shape": {
+        "type": "rectangle",
+        "width": 4.5,
+        "height": 0.2
+      },
+      "physics": {
+        "static": true
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "TunnelWall2"
+    },
+    {
+      "id": "tunnel_wall_3",
+      "type": "wall",
+      "position": [17.85, 8],
+      "shape": {
+        "type": "rectangle",
+        "width": 4,
+        "height": 0.2
+      },
+      "physics": {
+        "static": true
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "TunnelWall3"
+    },
+    {
+      "id": "tunnel_wall_4",
+      "type": "wall",
+      "position": [19.75, 6.1],
+      "shape": {
+        "type": "rectangle",
+        "width": 4,
+        "height": 0.2
+      },
+      "physics": {
+        "static": true,
+        "angle": 90,
+        "restitution": 0.1
+      },
+      "visual": {
+        "color": "#10B981",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "TunnelWall4"
+    },
+    {
+      "id": "player_ball",
+      "type": "ball",
+      "position": [13.25, 6],
+      "shape": {
+        "type": "circle",
+        "radius": 0.4
+      },
+      "physics": {
+        "static": false,
+        "restitution": 0.1,
+        "friction": 0.0,
+        "frictionAir": 0.0
+      },
+      "visual": {
+        "color": "#3B82F6",
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "PlayerBall"
+    },
+    {
+      "id": "goal",
+      "type": "goal",
+      "position": [6.5, 12.5],
+      "shape": {
+        "type": "rectangle",
+        "width": 8,
+        "height": 4
+      },
+      "physics": {
+        "static": true,
+        "sensor": true
+      },
+      "visual": {
+        "color": "#F59E0B",
+        "opacity": 0.3,
+        "strokeColor": "#000000",
+        "strokeWidth": 3
+      },
+      "label": "GoalZone"
+    }
+  ],
+
+  "constraints": [
+    {
+      "id": "pendulum_1",
+      "type": "point",
+      "pointA": [8, 2],
+      "entityB": "cradle_ball_1",
+      "stiffness": 1.0,
+      "length": 4.0,
+      "render": {
+        "visible": true,
+        "strokeColor": "#000",
+        "lineWidth": 1
+      }
+    },
+    {
+      "id": "pendulum_2",
+      "type": "point",
+      "pointA": [9.05, 2],
+      "entityB": "cradle_ball_2",
+      "stiffness": 1.0,
+      "length": 4.0,
+      "render": {
+        "visible": true,
+        "strokeColor": "#000",
+        "lineWidth": 1
+      }
+    },
+    {
+      "id": "pendulum_3",
+      "type": "point",
+      "pointA": [10.1, 2],
+      "entityB": "cradle_ball_3",
+      "stiffness": 1.0,
+      "length": 4.0,
+      "render": {
+        "visible": true,
+        "strokeColor": "#000",
+        "lineWidth": 1
+      }
+    },
+    {
+      "id": "pendulum_4",
+      "type": "point",
+      "pointA": [11.15, 2],
+      "entityB": "cradle_ball_4",
+      "stiffness": 1.0,
+      "length": 4.0,
+      "render": {
+        "visible": true,
+        "strokeColor": "#000",
+        "lineWidth": 1
+      }
+    },
+    {
+      "id": "pendulum_5",
+      "type": "point",
+      "pointA": [12.2, 2],
+      "entityB": "cradle_ball_5",
+      "stiffness": 1.0,
+      "length": 4.0,
+      "render": {
+        "visible": true,
+        "strokeColor": "#000",
+        "lineWidth": 1
+      }
+    }
+  ],
+
+  "winCondition": {
+    "type": "collision",
+    "entities": ["player_ball", "goal"]
+  },
+
+  "solution": {
+    "starThresholds": [2, 4],
+    "hint": "Add heavy circles on the left and right to start the motion. You may need to time them carefully.",
+    "exampleCommands": [
+      "Add a heavy circle in the top left",
+      "Add a heavy circle in the top right, delayed by 10 seconds"
+    ],
+    "solution": "Add a heavy circle in the top left. Add a heavy circle in the top right, delayed by 10 seconds."
+  },
+
+  "tags": ["expert", "newtons-cradle", "chain-reaction", "complex"],
+  "author": "FunctionGemma Team"
+}

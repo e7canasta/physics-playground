@@ -6,7 +6,8 @@
  */
 
 import type { LevelDefinition, LoadedLevel } from '@/types/level';
-import { validateLevel, type ValidationResult } from './validator';
+import { validateLevel } from './validator';
+import type { ValidationResult } from './validator';
 import { migrateLevelDefinition } from './migrations';
 
 export class LevelLoader {
@@ -200,7 +201,7 @@ export class LevelValidationError extends Error {
 
     if (this.validation.warnings && this.validation.warnings.length > 0) {
       console.warn('⚠️  Warnings:');
-      this.validation.warnings.forEach((warning) => {
+      this.validation.warnings.forEach((warning: string) => {
         console.warn(`  - ${warning}`);
       });
     }

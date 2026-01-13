@@ -34,6 +34,9 @@ npm run build
 
 # Preview production build
 npm run preview
+
+# Validate JSON levels (Phase 1)
+npm run validate:levels
 ```
 
 The dev server runs on port 5173 by default (configured in `vite.config.ts`).
@@ -215,6 +218,17 @@ Configured in: `tsconfig.json` (baseUrl + paths) and `vite.config.ts` (resolve.a
 - `docs/game_engine/ENGINE_ARCHITECTURE_V2.md` - Full V2 architecture proposal
 - `IMPLEMENTATION_PLAN.md` - Implementation roadmap and progress tracking
 
+### Phase 1 - Data-Driven Levels (NEW!)
+- `src/types/level.ts` - JSON level definition types
+- `src/lib/levels/validator.ts` - Schema validation with detailed errors
+- `src/lib/levels/LevelLoader.ts` - Async JSON level loader with caching
+- `src/lib/levels/migrations.ts` - Version migration system
+- `src/lib/levels/converter.ts` - JSON → TypeScript Level bridge
+- `src/lib/levels/json-levels.ts` - High-level JSON level API
+- `scripts/validate-levels.ts` - CLI validator tool
+- `public/levels/*.json` - 8 levels in JSON format
+- `PHASE_1_COMPLETION_SUMMARY.md` - Complete Phase 1 documentation
+
 ### API Integration
 - `src/api/client.ts` - Fetch wrapper for backend
 - `src/hooks/useExecuteCommand.ts` - Command parsing, shape normalization
@@ -245,6 +259,9 @@ Required in `.env` (see `.env.example`):
 ```bash
 VITE_API_URL=http://localhost:8000  # FunctionGemma backend
 VITE_ENABLE_DEVTOOLS=true           # Zustand DevTools
+
+# Phase 1: Data-Driven Levels (integrated!)
+VITE_USE_JSON_LEVELS=false        # true = JSON levels, false = TypeScript levels
 ```
 
 ## New Systems (V2 Architecture)
@@ -345,7 +362,142 @@ printAnalytics() // shorthand
 const rng = new SeededRandom(12345);
 rng.next() // 0-1
 rng.nextInt(1, 10) // integer
+
+// Level system (Phase 1)
+printLevels() // Shows level source and list
+window.levels // Access LEVELS array
+getLevelSource() // 'typescript' or 'json'
 ```
+
+### JSON Level System (Phase 1) - ✅ INTEGRATED
+
+**The game now supports both TypeScript and JSON levels!** Switch between them with a feature flag.
+
+```bash
+# Use TypeScript levels (default)
+VITE_USE_JSON_LEVELS=false
+
+# Use JSON levels (community-editable)
+VITE_USE_JSON_LEVELS=true
+```
+
+**Key Features:**
+- Seamless switching via feature flag (no code changes)
+- Automatic fallback if JSON loading fails
+- Hot-reload support for JSON levels (edit and refresh)
+- Full backward compatibility (existing code works as-is)
+- Debug utilities in browser console (`printLevels()`)
+
+**Usage:**
+```typescript
+// No changes needed in application code!
+import { LEVELS } from '@/lib/levels';
+const level = LEVELS[currentLevelId];  // Works with both sources
+
+// In dev console (browser):
+printLevels()  // Shows source type and level list
+window.levels  // Direct access to LEVELS array
+```
+
+**Validation:**
+```bash
+npm run validate:levels  # Validate all JSON levels
+```
+
+**Architecture:**
+- `src/lib/levels/provider.ts` - Unified level provider
+- `src/lib/levels/index.ts` - Re-exports (backward compat)
+- `src/main.tsx` - Async initialization
+- `public/levels/*.json` - JSON level files (8 levels)
+
+See `LEVEL_SYSTEM_INTEGRATION.md` for complete guide.
+
+**JSON Level Structure (v1.1.0+):**
+```json
+{
+  "version": "1.1.0",
+  "id": 0,
+  "title": "My Level",
+  "difficulty": 1,
+  "description": "Description",
+  "world": {
+    "gravity": [0, 1],
+    "bounds": [0, 0, 20, 15]
+  },
+  "entities": [
+    {
+      "id": "rotating_platform",
+      "type": "platform",
+      "position": [10, 5],
+      "shape": { "type": "rectangle", "width": 5, "height": 0.2 },
+      "physics": { "static": true },
+      "behaviors": [
+        { "type": "rotate", "speed": 0.01 }
+      ]
+    },
+    {
+      "id": "moving_goal",
+      "type": "goal",
+      "position": [10, 10],
+      "shape": { "type": "rectangle", "width": 2, "height": 2 },
+      "physics": { "static": true, "sensor": true },
+      "behaviors": [
+        { "type": "oscillate", "axis": "x", "range": 5, "frequency": 0.002 }
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "id": "rope_1",
+      "type": "point",
+      "pointA": [10, 2],
+      "entityB": "hanging_ball",
+      "stiffness": 1.0,
+      "length": 4.0
+    }
+  ],
+  "events": [
+    {
+      "delay": 1.0,
+      "action": "spawn",
+      "entity": {
+        "type": "obstacle",
+        "position": [5, 2],
+        "shape": { "type": "circle", "radius": 0.5 },
+        "physics": { "velocity": [10, 0] }
+      }
+    }
+  ],
+  "winCondition": {
+    "type": "collision",
+    "entities": ["player_ball", "moving_goal"]
+  },
+  "solution": {
+    "starThresholds": [1, 2],
+    "hint": "Hint text",
+    "exampleCommands": ["command 1"]
+  }
+}
+```
+
+**Schema v1.1.0 Features:**
+- **Behaviors** - Programmatic animations (rotate, oscillate)
+- **Constraints** - Physics connections (ropes, chains, hinges)
+- **Events** - Timed actions (delayed spawning, triggers)
+- **Extended Physics** - angularVelocity, inertia, slop
+
+**Benefits:**
+- Community can create levels without coding
+- Hot-reload support (edit JSON, refresh browser)
+- Schema validation prevents errors
+- Version control friendly (readable diffs)
+- Extensible architecture (easy to add new mechanics)
+
+**Current Levels:**
+- v1.0.0: Levels 0-3, 6 (basic geometry)
+- v1.1.0: Levels 4, 5, 7 (advanced mechanics)
+
+See `docs/architecture/JSON_LEVEL_EXTENSIBILITY_DESIGN.md` for architecture details.
 
 ## Common Gotchas
 
