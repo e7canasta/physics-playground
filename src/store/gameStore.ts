@@ -533,7 +533,7 @@ export const useGameStore = create<GameState>()(
         },
 
         endTurn: () => {
-          const { turnState } = get();
+          const { turnState, engine } = get();
 
           // Can end turn from 'your-turn' phase
           if (turnState.phase !== 'your-turn') {
@@ -543,20 +543,80 @@ export const useGameStore = create<GameState>()(
             return;
           }
 
-          // Transition to SIMULATING phase
-          // Physics will activate and execute all READY commands
-          set((state) => ({
-            isPlaying: true, // Start physics for simulation
-            startTime: performance.now(), // Reset timer for simulation phase
-            isFinished: false,
+          if (!engine) {
+            console.error('[TurnSystem] No engine available for simulation');
+            return;
+          }
 
-            turnState: {
-              ...state.turnState,
-              phase: 'simulating',
+          // Convert READY commands to eventQueue (like runSimulation does)
+          const readyCommands = turnState.commandQueue.filter(cmd => cmd.status === 'ready');
+
+          console.log(`[TurnSystem] Starting simulation with ${readyCommands.length} commands`);
+
+          // Create events from READY commands (1 second delay between each)
+          const simulationEvents: Array<{
+            delay: number;
+            action: () => void;
+            executed: boolean;
+          }> = readyCommands.map((cmd, index) => ({
+            delay: index * 1000, // 0s, 1s, 2s, 3s...
+            action: () => {
+              console.log(`[Simulating] Executing command: "${cmd.command}"`);
+
+              try {
+                const params: AddObjectParams = {
+                  location: cmd.action!.params.location,
+                  shape: cmd.action!.params.shape,
+                  size: cmd.action!.params.size,
+                  color: cmd.action!.params.color,
+                  mass: cmd.action!.params.mass,
+                  weight: cmd.action!.params.weight,
+                  restitution: cmd.action!.params.restitution,
+                  friction: cmd.action!.params.friction,
+                  rotation: cmd.action!.params.rotation,
+                  angle: cmd.action!.params.angle,
+                  velocity: cmd.action!.params.velocity,
+                  static: cmd.action!.params.static,
+                  isStatic: cmd.action!.params.isStatic,
+                  isGhost: false,
+                };
+
+                addObjectToWorld(engine.world, params);
+
+                // Mark as executed in commandQueue
+                set((state) => ({
+                  turnState: {
+                    ...state.turnState,
+                    commandQueue: updateCommandStatus(
+                      state.turnState.commandQueue,
+                      cmd.id,
+                      'executed',
+                      { executedAtTick: state.turnState.currentTick }
+                    ),
+                  },
+                }));
+              } catch (error) {
+                console.error(`[Simulating] Failed to execute command:`, error);
+              }
             },
+            executed: false,
           }));
 
-          console.log(`[TurnSystem] Turn ${turnState.currentTurn} ending, transitioning to simulation`);
+          // Transition to SIMULATING phase
+          // Use eventQueue system (same as Command Editor)
+          set({
+            isPlaying: true, // Start physics
+            startTime: performance.now(), // Reset timer
+            isFinished: false,
+            eventQueue: simulationEvents, // Commands will execute via useGameLoop
+
+            turnState: {
+              ...turnState,
+              phase: 'simulating',
+            },
+          });
+
+          console.log(`[TurnSystem] Turn ${turnState.currentTurn} ending, starting simulation`);
         },
 
         submitRealtimeCommand: async (command: string) => {
@@ -772,81 +832,19 @@ export const useGameStore = create<GameState>()(
             }
 
             case 'simulating': {
-              // Execute READY commands one by one
-              const { turnState: currentTurnState, engine, winCondition } = get();
+              // Commands execute via eventQueue (handled by useGameLoop)
+              // Here we only check if simulation should end
+              const { turnState: currentTurnState, eventQueue, winCondition } = get();
 
-              if (!engine) break;
+              // Check if all events executed
+              const allEventsExecuted = eventQueue.every(event => event.executed);
 
-              // Find first READY command not yet executed
-              const readyCommand = currentTurnState.commandQueue.find(
-                cmd => cmd.status === 'ready'
-              );
-
-              if (readyCommand) {
-                // Execute command
-                console.log(`[Simulating] Executing command: "${readyCommand.command}"`);
-
-                try {
-                  const params: AddObjectParams = {
-                    location: readyCommand.action!.params.location,
-                    shape: readyCommand.action!.params.shape,
-                    size: readyCommand.action!.params.size,
-                    color: readyCommand.action!.params.color,
-                    mass: readyCommand.action!.params.mass,
-                    weight: readyCommand.action!.params.weight,
-                    restitution: readyCommand.action!.params.restitution,
-                    friction: readyCommand.action!.params.friction,
-                    rotation: readyCommand.action!.params.rotation,
-                    angle: readyCommand.action!.params.angle,
-                    velocity: readyCommand.action!.params.velocity,
-                    static: readyCommand.action!.params.static,
-                    isStatic: readyCommand.action!.params.isStatic,
-                    isGhost: false,
-                  };
-
-                  addObjectToWorld(engine.world, params);
-
-                  // Mark as executed
-                  set((state) => ({
-                    turnState: {
-                      ...state.turnState,
-                      commandQueue: updateCommandStatus(
-                        state.turnState.commandQueue,
-                        readyCommand.id,
-                        'executed',
-                        { executedAtTick: currentTurnState.currentTick }
-                      ),
-                    },
-                  }));
-                } catch (error) {
-                  console.error(`[Simulating] Failed to execute command:`, error);
-                  // Mark as failed
-                  set((state) => ({
-                    turnState: {
-                      ...state.turnState,
-                      commandQueue: updateCommandStatus(
-                        state.turnState.commandQueue,
-                        readyCommand.id,
-                        'failed',
-                        { error: error instanceof Error ? error.message : 'Execution failed' }
-                      ),
-                    },
-                  }));
-                }
-
-                // Wait a bit before next command (like event delays)
-                // Commands will execute in subsequent frames
-                break;
-              }
-
-              // No more READY commands - check if simulation should end
+              // Check win condition
               const hasWon = winCondition ? winCondition() : false;
-              const allCommandsExecuted = currentTurnState.commandQueue
-                .filter(cmd => cmd.submittedAtTick >= currentTurnState.turnStartTick)
-                .every(cmd => cmd.status === 'executed' || cmd.status === 'failed');
 
-              if (allCommandsExecuted || hasWon) {
-                // Simulation complete - transition to results
+              // End simulation if: won OR (all events done AND physics stable)
+              // For now, just check events + win
+              if (allEventsExecuted || hasWon) {
                 console.log('[TurnSystem] Simulation complete, transitioning to results');
 
                 // Collect commands issued this turn
