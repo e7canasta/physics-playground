@@ -3,134 +3,163 @@ import { CONFIG, pX, pY, strokeStyle } from '@/constants/config';
 import type { Level } from '@/types';
 
 /**
- * SANDBOX LEVEL: Test Delayed Dynamic Bodies
+ * SANDBOX LEVEL: Turn-Based Realtime Testing
  *
- * This level is designed to test and debug the delayed dynamic body pattern,
- * specifically for moving projectiles like ninja stars.
+ * Empty room designed for testing turn-based realtime commands.
+ * Perfect for experimenting with the turn system without constraints.
  *
- * WHAT TO TEST:
- * 1. Do the red circles start moving after their delays?
- * 2. Do they maintain their velocities?
- * 3. Does angular velocity work correctly?
+ * HOW TO USE:
+ * 1. Load this level (it auto-enables turn system)
+ * 2. Use console commands or wait for UI:
+ *    - startTestTurn()
+ *    - submitTestCommand("add ball at 10, 5")
+ *    - submitTestCommand("add red block at 5, 3")
+ *    - endTestTurn()
+ * 3. Watch objects appear at scheduled ticks
+ * 4. Experiment freely!
+ *
+ * FEATURES:
+ * - Turn-based mode with 60-second turns
+ * - Unlimited commands per turn (no limit)
+ * - Generous simulation time (30 seconds)
+ * - No win condition (just experiment)
  */
 export const levelSandbox: Level = {
   id: 99,
-  title: 'Sandbox: Moving Objects',
+  title: 'Sandbox: Turn System Lab',
   difficulty: 1,
-  desc: 'Testing delayed dynamic bodies. Watch the red circles - they should start moving after their delays.',
-  hint: 'No user action needed. Just click RUN and watch the red projectiles move.',
+  desc: '🧪 Empty room for turn system experimentation. Use console commands to test realtime command execution. No goals, no limits!',
+  hint: 'Open console (F12) and use: startTestTurn(), submitTestCommand("add ball at center"), endTestTurn()',
   stars: [0, 1],
-  solution: `// No code needed for this test`,
-  setup: (World, Bodies, world, addEvent) => {
-    // Simple floor
-    const floor = Bodies.rectangle(CONFIG.width / 2, CONFIG.height + 25, CONFIG.width, 100, {
+  solution: `// Experiment freely! Try: submitTestCommand("add ball at 10, 5")`,
+
+  // Turn system: Turn-based mode with generous settings
+  turnConfig: {
+    mode: 'turn-based',
+    turnDuration: 60,              // 60 seconds per turn (plenty of time)
+    maxCommandsPerTurn: undefined, // NO LIMIT (experiment freely!)
+    physicsSimulationTime: 30,     // 30 seconds of physics after turn
+    executionBufferTicks: 60,      // 1 second API buffer
+    allowRealtimeCommands: true,   // Enable realtime commands
+  },
+
+  // Scoring: Golf mode (just counts commands, no pressure)
+  scoring: {
+    mode: 'golf',
+    par: 5,      // Arbitrary - no real goal
+    bogey: 10,   // Just for reference
+  },
+
+  setup: (World, Bodies, world) => {
+    // EMPTY ROOM SETUP
+    // Just floor, walls, and a dummy ball/goal for compatibility
+
+    // Floor (bottom boundary)
+    const floor = Bodies.rectangle(
+      CONFIG.width / 2,
+      CONFIG.height + 25,
+      CONFIG.width,
+      100,
+      {
+        isStatic: true,
+        render: { fillStyle: CONFIG.colors.wall, ...strokeStyle },
+      }
+    );
+
+    // Walls (left and right boundaries)
+    const leftWall = Bodies.rectangle(-25, CONFIG.height / 2, 50, CONFIG.height, {
       isStatic: true,
       render: { fillStyle: CONFIG.colors.wall, ...strokeStyle },
     });
 
-    // Ball (just for show, not needed for the test)
-    const ball = Bodies.circle(pX(10), pY(1), 20, {
-      restitution: 0.5,
-      friction: 0.001,
-      frictionAir: 0.001,
-      render: { fillStyle: CONFIG.colors.ball, ...strokeStyle },
+    const rightWall = Bodies.rectangle(
+      CONFIG.width + 25,
+      CONFIG.height / 2,
+      50,
+      CONFIG.height,
+      {
+        isStatic: true,
+        render: { fillStyle: CONFIG.colors.wall, ...strokeStyle },
+      }
+    );
+
+    // Dummy ball (invisible, just for compatibility)
+    const ball = Bodies.circle(pX(10), pY(1), 10, {
+      render: { fillStyle: 'rgba(0,0,0,0)', opacity: 0 }, // Invisible
+      isSensor: true,
+      isStatic: true,
     });
 
-    // Goal (just for show)
-    const goal = Bodies.rectangle(pX(10), pY(14), pX(2), pY(2), {
+    // Dummy goal (covers entire bottom area - auto-win)
+    const goal = Bodies.rectangle(CONFIG.width / 2, CONFIG.height - 50, CONFIG.width, 100, {
       isStatic: true,
       isSensor: true,
       label: 'GoalZone',
-      render: { fillStyle: CONFIG.colors.goal, opacity: 0.3, ...strokeStyle },
+      render: { fillStyle: CONFIG.colors.goal, opacity: 0.1, ...strokeStyle },
     });
 
-    // TEST: Create delayed projectiles using the correct pattern
-    const createTestProjectile = (
-      x: number,
-      y: number,
-      vx: number,
-      vy: number,
-      angVel: number,
-      delay: number,
-      label: string
-    ) => {
-      console.log(`[Sandbox] Creating projectile "${label}" at (${x}, ${y}) with velocity (${vx}, ${vy}) and delay ${delay}s`);
+    // Grid reference lines (visual guides)
+    const gridLines: Matter.Body[] = [];
+    const gridColor = 'rgba(200, 200, 200, 0.3)';
 
-      const projectile = Bodies.circle(x, y, 25, {
-        render: {
-          fillStyle: '#ef4444',
-          strokeStyle: '#b91c1c',
-          lineWidth: 4
-        },
-        restitution: 0.8,
-        friction: 0,
-        frictionAir: 0,
-        frictionStatic: 0,
-        isStatic: true,
-        label: label,
-      });
+    // Vertical grid lines (every 2 grid units)
+    for (let x = 2; x < 20; x += 2) {
+      gridLines.push(
+        Bodies.rectangle(pX(x), CONFIG.height / 2, 1, CONFIG.height, {
+          isStatic: true,
+          isSensor: true,
+          render: {
+            fillStyle: gridColor,
+            strokeStyle: 'transparent',
+            lineWidth: 0,
+          },
+        })
+      );
+    }
 
-      // Store target velocities
-      const targetVelocity = { x: vx, y: vy };
-      const targetAngularVelocity = angVel;
+    // Horizontal grid lines (every 2 grid units)
+    for (let y = 2; y < 15; y += 2) {
+      gridLines.push(
+        Bodies.rectangle(CONFIG.width / 2, pY(y), CONFIG.width, 1, {
+          isStatic: true,
+          isSensor: true,
+          render: {
+            fillStyle: gridColor,
+            strokeStyle: 'transparent',
+            lineWidth: 0,
+          },
+        })
+      );
+    }
 
-      World.add(world, projectile);
-
-      if (addEvent) {
-        addEvent(delay, () => {
-          console.log(`[Sandbox] Activating projectile "${label}" - setting velocity and making dynamic`);
-
-          // CRITICAL: Re-set velocity just before making dynamic
-          Matter.Body.setVelocity(projectile, targetVelocity);
-          Matter.Body.setAngularVelocity(projectile, targetAngularVelocity);
-          Matter.Body.setStatic(projectile, false);
-
-          console.log(`[Sandbox] Projectile "${label}" is now dynamic with velocity:`, projectile.velocity);
-        });
-      } else {
-        console.warn('[Sandbox] addEvent is not available!');
-      }
-
-      return projectile;
-    };
-
-    // Create test projectiles with different delays and velocities
-    // Format: (x, y, vx, vy, angularVel, delay, label)
-
-    // Projectile 1: Moving right from left edge, delay 0.5s
-    createTestProjectile(pX(2), pY(5), 15, 0, 0.2, 0.5, 'Projectile-Right');
-
-    // Projectile 2: Moving left from right edge, delay 1.0s
-    createTestProjectile(pX(18), pY(7), -15, 0, -0.2, 1.0, 'Projectile-Left');
-
-    // Projectile 3: Moving diagonally, delay 1.5s
-    createTestProjectile(pX(2), pY(9), 12, -8, 0.3, 1.5, 'Projectile-Diagonal');
-
-    // Projectile 4: Moving straight down with spin, delay 2.0s
-    createTestProjectile(pX(10), pY(2), 0, 10, 0.5, 2.0, 'Projectile-Down');
-
-    // Add visual reference lines to show expected paths
-    const referenceLine1 = Bodies.rectangle(pX(10), pY(5), pX(16), 2, {
+    // Center crosshair (helpful reference point)
+    const centerX = Bodies.rectangle(CONFIG.width / 2, pY(7.5), CONFIG.width * 0.3, 2, {
       isStatic: true,
       isSensor: true,
       render: {
-        fillStyle: 'rgba(255,0,0,0.2)',
-        strokeStyle: 'rgba(255,0,0,0.5)',
-        lineWidth: 1
+        fillStyle: 'rgba(100, 100, 255, 0.4)',
+        strokeStyle: 'transparent',
       },
     });
 
-    const referenceLine2 = Bodies.rectangle(pX(10), pY(7), pX(16), 2, {
+    const centerY = Bodies.rectangle(pX(10), CONFIG.height / 2, 2, CONFIG.height * 0.6, {
       isStatic: true,
       isSensor: true,
       render: {
-        fillStyle: 'rgba(255,0,0,0.2)',
-        strokeStyle: 'rgba(255,0,0,0.5)',
-        lineWidth: 1
+        fillStyle: 'rgba(100, 100, 255, 0.4)',
+        strokeStyle: 'transparent',
       },
     });
 
-    World.add(world, [floor, ball, goal, referenceLine1, referenceLine2]);
+    World.add(world, [floor, leftWall, rightWall, ball, goal, centerX, centerY, ...gridLines]);
+
+    console.log('🧪 [Sandbox] Empty room loaded!');
+    console.log('📋 Quick start:');
+    console.log('   1. startTestTurn()');
+    console.log('   2. submitTestCommand("add ball at 10, 5")');
+    console.log('   3. endTestTurn()');
+    console.log('💡 Tip: Use printTurnState() to see current state');
+
     return { ball, goal };
   },
 };

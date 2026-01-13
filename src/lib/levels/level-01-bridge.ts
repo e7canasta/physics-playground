@@ -9,6 +9,20 @@ export const level01: Level = {
   hint: 'Add a wide line in the center to connect the platforms.',
   stars: [1, 2],
   solution: `add a long line in the middle`,
+
+  // Turn system: Continuous mode (learning phase)
+  turnConfig: {
+    mode: 'continuous',
+    allowRealtimeCommands: true,
+  },
+
+  // Scoring: Golf mode (simple command efficiency)
+  scoring: {
+    mode: 'golf',
+    par: 1,      // Optimal: 1 line to bridge the gap
+    bogey: 2,    // Acceptable: 2 commands (maybe trying different approaches)
+  },
+
   setup: (World, Bodies, world) => {
     const p1 = Bodies.rectangle(pX(4), pY(4), pX(6), 20, {
       isStatic: true,

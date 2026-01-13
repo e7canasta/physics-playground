@@ -47,6 +47,8 @@ export class PerformanceBudget {
     rendering: { name: 'Rendering', budget: 3, color: '#F59E0B' },
     react: { name: 'React', budget: 2, color: '#8B5CF6' },
     overhead: { name: 'Overhead', budget: 1.67, color: '#6B7280' },
+    tick: { name: 'Tick Counter', budget: 0.1, color: '#06B6D4' },
+    'command-queue': { name: 'Command Queue', budget: 1, color: '#EC4899' },
   };
 
   private measurements: Map<string, number[]> = new Map();
@@ -95,7 +97,7 @@ export class PerformanceBudget {
 
     // Warn if over budget (only in dev)
     const budgetInfo = this.categories[category];
-    if (duration > budgetInfo.budget && import.meta.env.DEV) {
+    if (budgetInfo && duration > budgetInfo.budget && import.meta.env.DEV) {
       console.warn(
         `⚠️ %c${budgetInfo.name}%c exceeded budget: %c${duration.toFixed(2)}ms%c / %c${budgetInfo.budget}ms`,
         `color: ${budgetInfo.color}; font-weight: bold`,

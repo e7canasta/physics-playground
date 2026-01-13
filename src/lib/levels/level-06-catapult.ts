@@ -10,6 +10,23 @@ export const level06: Level = {
   hint: 'Drop a heavy object in the right place at the right time to send the ball flying.',
   stars: [1, 2],
   solution: `add a heavy square at 14, 1, delayed by 2 seconds`,
+
+  // Turn system: TURN-BASED mode (first turn-based level!)
+  turnConfig: {
+    mode: 'turn-based',
+    turnDuration: 45,              // 45 seconds per turn
+    maxCommandsPerTurn: 5,         // Max 5 commands per turn
+    physicsSimulationTime: 15,     // 15 seconds of physics after turn ends
+    executionBufferTicks: 60,      // 1 second buffer for API latency
+  },
+
+  // Scoring: Chess mode (time pressure - timing the catapult matters!)
+  scoring: {
+    mode: 'chess',
+    timeLimit: 60,   // Hard fail if turn exceeds 60 seconds
+    timePar: 30,     // Target: 30 seconds (rewards quick, decisive actions)
+  },
+
   setup: (World, Bodies, world) => {
     const group = Matter.Body.nextGroup(true);
 

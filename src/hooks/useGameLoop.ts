@@ -58,8 +58,9 @@ export function useGameLoop(
           updateTurnTimer();
         }
 
-        // 3. COMMAND QUEUE PROCESSING (realtime commands) - Phase 1
-        if (turnState.enabled) {
+        // 3. COMMAND QUEUE PROCESSING (realtime commands) - Only for continuous mode
+        // In turn-based mode, commands execute during 'simulating' phase via checkPhaseTransitions
+        if (turnState.enabled && turnState.mode === 'continuous') {
           perfBudget.measure('command-queue', () => {
             processCommandQueue();
           });

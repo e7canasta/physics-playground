@@ -10,6 +10,27 @@ export const level07: Level = {
   hint: 'Add heavy circles on the left and right to start the motion. You may need to time them carefully xD.',
   stars: [2, 4],
   solution: `Add a heavy circle in the top left. Add a heavy circle in the top right, delayed by 10 seconds.`,
+
+  // Turn system: TURN-BASED mode (advanced level with complex chain reaction)
+  turnConfig: {
+    mode: 'turn-based',
+    turnDuration: 60,              // 60 seconds per turn (more time for complex planning)
+    maxCommandsPerTurn: 3,         // Strict limit: max 3 commands (forces precision)
+    physicsSimulationTime: 20,     // 20 seconds of physics (long chain reaction)
+    executionBufferTicks: 60,      // 1 second buffer for API latency
+  },
+
+  // Scoring: Speedrun mode (balanced: command efficiency + timing precision)
+  scoring: {
+    mode: 'speedrun',
+    par: 2,          // Optimal: 2 impacts (left + right)
+    timePar: 20,     // Target: ~20 seconds (includes delay timing for chain reaction)
+    weights: {
+      commandWeight: 0.5,  // 50% command efficiency
+      timeWeight: 0.5,     // 50% time efficiency (equal balance for final level)
+    },
+  },
+
   setup: (World, Bodies, world) => {
     const xx = pX(8);
     const yy = pY(2);

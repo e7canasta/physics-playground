@@ -10,6 +10,20 @@ export const level00: Level = {
   hint: 'Just press the green RUN button!',
   stars: [0, 1],
   solution: `// No code needed!`,
+
+  // Turn system: Continuous mode (no turns, backward compatible)
+  turnConfig: {
+    mode: 'continuous',
+    allowRealtimeCommands: true,
+  },
+
+  // Scoring: Golf mode (no commands needed for tutorial)
+  scoring: {
+    mode: 'golf',
+    par: 0,      // Optimal: no commands (ball reaches goal automatically)
+    bogey: 1,    // Acceptable: 1 command (if user experiments)
+  },
+
   setup: (World, Bodies, world) => {
     const floor = Bodies.rectangle(
       CONFIG.width / 2,

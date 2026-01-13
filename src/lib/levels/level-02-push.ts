@@ -9,6 +9,20 @@ export const level02: Level = {
   hint: 'Drop a heavy object in the top left to push it towards the goal.',
   stars: [1, 3],
   solution: `Add a circle at 2,2`,
+
+  // Turn system: Continuous mode (still learning)
+  turnConfig: {
+    mode: 'continuous',
+    allowRealtimeCommands: true,
+  },
+
+  // Scoring: Golf mode (introduce efficiency thinking)
+  scoring: {
+    mode: 'golf',
+    par: 1,      // Optimal: 1 object to push the ball
+    bogey: 2,    // Acceptable: 2 commands (maybe adjusting position)
+  },
+
   setup: (World, Bodies, world) => {
     const floor = Bodies.rectangle(
       CONFIG.width / 2,

@@ -1,8 +1,8 @@
 # Turn-Based System Implementation Status
 
 **Last Updated**: 2026-01-13
-**Current Status**: 5/7 Phases Complete (71%)
-**Ready For**: Phase 6 - Level Configuration
+**Current Status**: 6/7 Phases Complete (86%)
+**Ready For**: Phase 7 - Polish & Testing
 
 ---
 
@@ -80,23 +80,26 @@
 
 ---
 
-## 🚧 Remaining Phases
+### Phase 6: Level Configuration (DONE)
+**Files Modified**:
+- `src/lib/levels/level-00-tutorial.ts` - Continuous + Golf (par: 0)
+- `src/lib/levels/level-01-bridge.ts` - Continuous + Golf (par: 1)
+- `src/lib/levels/level-02-push.ts` - Continuous + Golf (par: 1)
+- `src/lib/levels/level-03-bounce.ts` - Continuous + Golf (par: 1)
+- `src/lib/levels/level-04-protect.ts` - Continuous + Golf (par: 3)
+- `src/lib/levels/level-05-timing.ts` - Continuous + **Speedrun** (par: 1, timePar: 10s)
+- `src/lib/levels/level-06-catapult.ts` - **Turn-based** + Chess (45s turns, timePar: 30s)
+- `src/lib/levels/level-07-newtons-cradle.ts` - **Turn-based** + Speedrun (60s turns, 3 cmd limit)
 
-### Phase 6: Level Configuration (NEXT)
-**Goal**: Configure example levels with turn/scoring configs
+**Key Achievement**: Complete level progression from continuous/Golf → Speedrun → Turn-based/Chess
 
-**Tasks**:
-1. Update levels 0-2 with continuous mode (backward compat)
-2. Update levels 3-5 with Golf mode + timed gameplay
-3. Update levels 6-7 with Turn-based mode + Chess/Progressive scoring
-4. Create 2-3 new example levels showcasing all modes
-5. Update JSON schema validator if needed
-
-**Estimated Work**: ~2 hours
+**Documentation**: See `PHASE_6_LEVEL_CONFIGS.md` for full details
 
 ---
 
-### Phase 7: Polish & Testing (FINAL)
+## 🚧 Remaining Phases
+
+### Phase 7: Polish & Testing (FINAL - NEXT)
 **Goal**: Testing, refinement, documentation
 
 **Tasks**:

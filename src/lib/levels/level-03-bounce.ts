@@ -10,6 +10,20 @@ export const level03: Level = {
   hint: 'Add a centered platform at the bottom to reflect the ball towards the goal.',
   stars: [1, 2],
   solution: `add a static bouncy wide line at the bottom`,
+
+  // Turn system: Continuous mode (transitioning from beginner)
+  turnConfig: {
+    mode: 'continuous',
+    allowRealtimeCommands: true,
+  },
+
+  // Scoring: Golf mode (emphasizing elegant solutions)
+  scoring: {
+    mode: 'golf',
+    par: 1,      // Optimal: 1 bouncy platform to redirect
+    bogey: 2,    // Acceptable: 2 commands (maybe trying angles)
+  },
+
   setup: (World, Bodies, world) => {
     // Wall in middle top
     const wall = Bodies.rectangle(pX(10), pY(3), 20, pY(6), {

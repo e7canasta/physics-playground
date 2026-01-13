@@ -649,7 +649,7 @@ Add to Level interface:
 ```typescript
 interface Level {
   // ... existing fields
-  
+
   // Turn system (optional)
   turnConfig?: {
     mode: 'continuous' | 'turn-based';
@@ -659,7 +659,7 @@ interface Level {
     executionBufferTicks?: number;  // Default: 60 (1 second)
     allowRealtimeCommands?: boolean; // For continuous mode
   };
-  
+
   // Scoring (optional)
   scoring?: {
     mode: 'golf' | 'chess' | 'speedrun' | 'stars';
@@ -672,6 +672,97 @@ interface Level {
   };
 }
 ```
+
+#### Real Level Examples (Phase 6 Complete!)
+
+**All 8 levels are now configured!** See `PHASE_6_LEVEL_CONFIGS.md` for full details.
+
+**Level 0 (Tutorial)** - Continuous + Golf:
+```typescript
+export const level00: Level = {
+  // ... metadata
+  turnConfig: {
+    mode: 'continuous',
+    allowRealtimeCommands: true,
+  },
+  scoring: {
+    mode: 'golf',
+    par: 0,      // No commands needed (automatic win)
+    bogey: 1,
+  },
+  // ... setup
+}
+```
+
+**Level 5 (Timing is Key)** - First Speedrun Mode:
+```typescript
+export const level05: Level = {
+  // ... metadata
+  turnConfig: {
+    mode: 'continuous',
+    allowRealtimeCommands: true,
+  },
+  scoring: {
+    mode: 'speedrun',
+    par: 1,
+    timePar: 10,     // 10 seconds target
+    weights: {
+      commandWeight: 0.6,  // 60% commands
+      timeWeight: 0.4,     // 40% time
+    },
+  },
+  // ... setup
+}
+```
+
+**Level 6 (Catapult)** - First Turn-Based Level:
+```typescript
+export const level06: Level = {
+  // ... metadata
+  turnConfig: {
+    mode: 'turn-based',          // 🎯 Turn-based!
+    turnDuration: 45,            // 45-second turns
+    maxCommandsPerTurn: 5,
+    physicsSimulationTime: 15,
+    executionBufferTicks: 60,
+  },
+  scoring: {
+    mode: 'chess',
+    timeLimit: 60,   // Hard fail after 60s
+    timePar: 30,     // Target: 30s
+  },
+  // ... setup
+}
+```
+
+**Level 7 (Newton's Cradle)** - Final Boss:
+```typescript
+export const level07: Level = {
+  // ... metadata
+  turnConfig: {
+    mode: 'turn-based',
+    turnDuration: 60,
+    maxCommandsPerTurn: 3,       // Strict limit!
+    physicsSimulationTime: 20,
+    executionBufferTicks: 60,
+  },
+  scoring: {
+    mode: 'speedrun',
+    par: 2,
+    timePar: 20,
+    weights: {
+      commandWeight: 0.5,  // 50/50 balance
+      timeWeight: 0.5,
+    },
+  },
+  // ... setup
+}
+```
+
+**Level Progression Summary**:
+- Levels 0-4: Continuous + Golf (learning phase)
+- Level 5: Continuous + Speedrun (introduce time factor)
+- Levels 6-7: Turn-based + Chess/Speedrun (full strategic gameplay)
 
 ### UI Components
 

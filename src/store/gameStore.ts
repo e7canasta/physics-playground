@@ -512,8 +512,8 @@ export const useGameStore = create<GameState>()(
           const startTick = turnState.currentTick;
 
           set((state) => ({
-            // Activate physics (Worms-style: physics runs during your turn!)
-            isPlaying: true,
+            // Physics OFF during planning (true Worms-style)
+            isPlaying: false,
             startTime: performance.now(),
             isFinished: false,
 
@@ -533,7 +533,7 @@ export const useGameStore = create<GameState>()(
         },
 
         endTurn: () => {
-          const { turnState, winCondition } = get();
+          const { turnState } = get();
 
           // Can end turn from 'your-turn' phase
           if (turnState.phase !== 'your-turn') {
@@ -543,44 +543,20 @@ export const useGameStore = create<GameState>()(
             return;
           }
 
-          // Collect commands issued this turn
-          const commandsIssued = turnState.commandQueue
-            .filter(
-              (cmd) =>
-                cmd.submittedAtTick >= turnState.turnStartTick &&
-                cmd.submittedAtTick < turnState.currentTick &&
-                cmd.status !== 'pending-api'
-            )
-            .map((cmd) => cmd.command);
-
-          // Check win condition
-          const hasWon = winCondition ? winCondition() : false;
-
-          // Create turn record using helper
-          const turnRecord = createTurnRecord(
-            turnState.currentTurn,
-            turnState.turnStartTick,
-            turnState.currentTick,
-            commandsIssued,
-            hasWon ? 'win' : 'continue'
-          );
-
-          // Worms-style: End turn goes directly to results (physics stops)
-          // No "simulating" phase needed - physics was already running!
+          // Transition to SIMULATING phase
+          // Physics will activate and execute all READY commands
           set((state) => ({
-            isPlaying: false, // Stop physics
-            isFinished: hasWon, // Mark as finished if won
+            isPlaying: true, // Start physics for simulation
+            startTime: performance.now(), // Reset timer for simulation phase
+            isFinished: false,
 
             turnState: {
               ...state.turnState,
-              phase: 'results',
-              turnHistory: [...state.turnState.turnHistory, turnRecord],
+              phase: 'simulating',
             },
           }));
 
-          console.log(
-            `[TurnSystem] Turn ${turnState.currentTurn} ended${hasWon ? ' (WIN!)' : ''}, transitioning to results`
-          );
+          console.log(`[TurnSystem] Turn ${turnState.currentTurn} ending, transitioning to simulation`);
         },
 
         submitRealtimeCommand: async (command: string) => {
@@ -784,18 +760,123 @@ export const useGameStore = create<GameState>()(
         },
 
         checkPhaseTransitions: () => {
-          const { turnState, winCondition } = get();
+          const { turnState } = get();
 
           if (!turnState.enabled) return;
 
           switch (turnState.phase) {
             case 'your-turn': {
-              // Worms-style: Check for win DURING the turn
-              if (winCondition && winCondition()) {
-                console.log('[TurnSystem] Level won during turn! Auto-ending...');
-                get().endTurn(); // This will handle win and transition to results
-              }
               // Timer timeout is handled in updateTurnTimer()
+              // Planning phase - physics is OFF, just accumulating commands
+              break;
+            }
+
+            case 'simulating': {
+              // Execute READY commands one by one
+              const { turnState: currentTurnState, engine, winCondition } = get();
+
+              if (!engine) break;
+
+              // Find first READY command not yet executed
+              const readyCommand = currentTurnState.commandQueue.find(
+                cmd => cmd.status === 'ready'
+              );
+
+              if (readyCommand) {
+                // Execute command
+                console.log(`[Simulating] Executing command: "${readyCommand.command}"`);
+
+                try {
+                  const params: AddObjectParams = {
+                    location: readyCommand.action!.params.location,
+                    shape: readyCommand.action!.params.shape,
+                    size: readyCommand.action!.params.size,
+                    color: readyCommand.action!.params.color,
+                    mass: readyCommand.action!.params.mass,
+                    weight: readyCommand.action!.params.weight,
+                    restitution: readyCommand.action!.params.restitution,
+                    friction: readyCommand.action!.params.friction,
+                    rotation: readyCommand.action!.params.rotation,
+                    angle: readyCommand.action!.params.angle,
+                    velocity: readyCommand.action!.params.velocity,
+                    static: readyCommand.action!.params.static,
+                    isStatic: readyCommand.action!.params.isStatic,
+                    isGhost: false,
+                  };
+
+                  addObjectToWorld(engine.world, params);
+
+                  // Mark as executed
+                  set((state) => ({
+                    turnState: {
+                      ...state.turnState,
+                      commandQueue: updateCommandStatus(
+                        state.turnState.commandQueue,
+                        readyCommand.id,
+                        'executed',
+                        { executedAtTick: currentTurnState.currentTick }
+                      ),
+                    },
+                  }));
+                } catch (error) {
+                  console.error(`[Simulating] Failed to execute command:`, error);
+                  // Mark as failed
+                  set((state) => ({
+                    turnState: {
+                      ...state.turnState,
+                      commandQueue: updateCommandStatus(
+                        state.turnState.commandQueue,
+                        readyCommand.id,
+                        'failed',
+                        { error: error instanceof Error ? error.message : 'Execution failed' }
+                      ),
+                    },
+                  }));
+                }
+
+                // Wait a bit before next command (like event delays)
+                // Commands will execute in subsequent frames
+                break;
+              }
+
+              // No more READY commands - check if simulation should end
+              const hasWon = winCondition ? winCondition() : false;
+              const allCommandsExecuted = currentTurnState.commandQueue
+                .filter(cmd => cmd.submittedAtTick >= currentTurnState.turnStartTick)
+                .every(cmd => cmd.status === 'executed' || cmd.status === 'failed');
+
+              if (allCommandsExecuted || hasWon) {
+                // Simulation complete - transition to results
+                console.log('[TurnSystem] Simulation complete, transitioning to results');
+
+                // Collect commands issued this turn
+                const commandsIssued = currentTurnState.commandQueue
+                  .filter(
+                    cmd =>
+                      cmd.submittedAtTick >= currentTurnState.turnStartTick &&
+                      cmd.status !== 'pending-api'
+                  )
+                  .map(cmd => cmd.command);
+
+                // Create turn record
+                const turnRecord = createTurnRecord(
+                  currentTurnState.currentTurn,
+                  currentTurnState.turnStartTick,
+                  currentTurnState.currentTick,
+                  commandsIssued,
+                  hasWon ? 'win' : 'continue'
+                );
+
+                set({
+                  isPlaying: false, // Stop physics
+                  isFinished: hasWon,
+                  turnState: {
+                    ...currentTurnState,
+                    phase: 'results',
+                    turnHistory: [...currentTurnState.turnHistory, turnRecord],
+                  },
+                });
+              }
               break;
             }
 
@@ -807,18 +888,6 @@ export const useGameStore = create<GameState>()(
 
             case 'planning':
               // Planning phase transitions manually (user clicks START TURN)
-              break;
-
-            case 'simulating':
-              // Legacy phase - should not be used in Worms-style flow
-              // If we somehow end up here, transition to results
-              console.warn('[TurnSystem] In legacy "simulating" phase, transitioning to results');
-              set((state) => ({
-                turnState: {
-                  ...state.turnState,
-                  phase: 'results',
-                },
-              }));
               break;
 
             default:

@@ -10,6 +10,20 @@ export const level04: Level = {
   hint: 'Add a few heavy blocks at certain locations to shield the ball from the stars.',
   stars: [3, 5],
   solution: `add a heavy block at 5, 3. add a heavy block at 15, 5. add a heavy block at 5, 7.`,
+
+  // Turn system: Continuous mode (complex puzzle, needs planning)
+  turnConfig: {
+    mode: 'continuous',
+    allowRealtimeCommands: true,
+  },
+
+  // Scoring: Golf mode (multi-object puzzle, command efficiency matters)
+  scoring: {
+    mode: 'golf',
+    par: 3,      // Optimal: 3 shields to block all projectiles
+    bogey: 5,    // Acceptable: 5 commands (maybe extra shields or adjustments)
+  },
+
   setup: (World, Bodies, world, addEvent) => {
     const ball = Bodies.circle(pX(10), pY(1), 20, {
       restitution: 0.5,

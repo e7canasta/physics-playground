@@ -10,6 +10,24 @@ export const level05: Level = {
   hint: 'Add a heavy ball on the top left after a short delay to drop the ball onto the platform.',
   stars: [1, 2],
   solution: `add a heavy ball in the top left after 1 second`,
+
+  // Turn system: Continuous mode (timing-critical, needs observation)
+  turnConfig: {
+    mode: 'continuous',
+    allowRealtimeCommands: true,
+  },
+
+  // Scoring: Speedrun mode (introduces time factor - timing matters!)
+  scoring: {
+    mode: 'speedrun',
+    par: 1,          // Optimal: 1 well-timed command
+    timePar: 10,     // Target: ~10 seconds (includes delay command + goal movement timing)
+    weights: {
+      commandWeight: 0.6,  // 60% command efficiency
+      timeWeight: 0.4,     // 40% time efficiency (rewards good timing)
+    },
+  },
+
   setup: (World, Bodies, world, _addEvent, engine) => {
     // Rotating Cross
     const cross = Matter.Body.create({
