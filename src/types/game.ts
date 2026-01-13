@@ -1,4 +1,6 @@
 import Matter from 'matter-js';
+import { TurnConfig, TurnState, TurnActions } from './turn';
+import { ScoringConfig } from './scoring';
 
 export type ShapeType = 'block' | 'ball' | 'heavy-block' | 'line';
 
@@ -56,9 +58,15 @@ export interface Level {
   stars: [number, number]; // [3-star threshold, 2-star threshold]
   solution: string;
   setup: LevelSetupFunction;
+
+  // Turn-based system (optional, for new gameplay modes)
+  turnConfig?: TurnConfig;
+
+  // Scoring system (optional, defaults to legacy star system)
+  scoring?: ScoringConfig;
 }
 
-export interface GameState {
+export interface GameState extends TurnActions {
   // Simulation state
   isPlaying: boolean;
   isFinished: boolean;
@@ -79,10 +87,15 @@ export interface GameState {
   winCondition: (() => boolean) | null;
   eventQueue: DelayedEvent[];
 
+  // Turn-based system state (Phase 1)
+  turnState: TurnState;
+
   // Progress (persisted to localStorage)
   progress: {
     unlockedIndex: number;
-    stars: Record<number, number>;
+    stars: Record<number, number>; // Legacy star counts
+    scores?: Record<number, number>; // New: best score per level
+    ranks?: Record<number, string>; // New: best rank per level
   };
 
   // Actions
@@ -97,6 +110,8 @@ export interface GameState {
   clearAll: () => void;
   endGame: (success: boolean) => void;
   updateTime: (time: number) => void;
+
+  // Turn actions inherited from TurnActions
 }
 
 export interface Progress {

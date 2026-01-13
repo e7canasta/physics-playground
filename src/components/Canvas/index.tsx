@@ -3,6 +3,9 @@ import { usePhysicsEngine } from '@/hooks/usePhysicsEngine';
 import { useGameLoop } from '@/hooks/useGameLoop';
 import { useGameStore } from '@/store/gameStore';
 import { LEVELS } from '@/lib/levels';
+import { TurnTimer, CommandCounter, PhaseIndicator, TurnHistory } from '@/components/TurnUI';
+import { ScoringHUD } from '@/components/ScoringHUD';
+import { LevelResults } from '@/components/LevelResults';
 
 export default function Canvas() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -13,6 +16,10 @@ export default function Canvas() {
   const isPlaying = useGameStore((state) => state.isPlaying);
   const isFinished = useGameStore((state) => state.isFinished);
   const time = useGameStore((state) => state.time);
+  const currentLevelId = useGameStore((state) => state.currentLevelId);
+  const reset = useGameStore((state) => state.reset);
+  const selectLevel = useGameStore((state) => state.selectLevel);
+  const turnState = useGameStore((state) => state.turnState);
 
   // Initialize engine in store (only once)
   const engineInitialized = useRef(false);
@@ -47,6 +54,17 @@ export default function Canvas() {
   // Start game loop
   useGameLoop(engine, runner);
 
+  // Handlers for LevelResults
+  const handleRetry = () => {
+    reset();
+  };
+
+  const handleNextLevel = () => {
+    if (currentLevelId !== null && currentLevelId < LEVELS.length - 1) {
+      selectLevel(currentLevelId + 1);
+    }
+  };
+
   return (
     <div className="flex-1 relative flex items-center justify-center p-2">
       <div
@@ -80,14 +98,38 @@ export default function Canvas() {
         </div>
       </div>
 
-      {/* Timer */}
-      {(isPlaying || isFinished) && (
+      {/* Timer (legacy - shown when turn system is not enabled) */}
+      {!turnState.enabled && (isPlaying || isFinished) && (
         <div className="absolute top-20 right-8 pointer-events-none z-20">
           <div className="bg-white border-2 border-black shadow-neo-sm px-4 py-2 font-mono text-lg font-bold">
             {(time / 1000).toFixed(2)}s
           </div>
         </div>
       )}
+
+      {/* Turn System UI - Top Left */}
+      {turnState.enabled && (
+        <div className="absolute top-6 left-8 z-20 space-y-3">
+          <PhaseIndicator />
+          {turnState.phase === 'your-turn' && <TurnTimer />}
+          <CommandCounter />
+        </div>
+      )}
+
+      {/* Scoring HUD - Top Right (below status badge) */}
+      <div className="absolute top-32 right-8 z-20">
+        <ScoringHUD />
+      </div>
+
+      {/* Turn History - Bottom Left */}
+      {turnState.enabled && turnState.turnHistory.length > 0 && (
+        <div className="absolute bottom-6 left-8 z-20 max-w-xs">
+          <TurnHistory />
+        </div>
+      )}
+
+      {/* Level Results Modal */}
+      <LevelResults onRetry={handleRetry} onNextLevel={handleNextLevel} />
     </div>
   );
 }

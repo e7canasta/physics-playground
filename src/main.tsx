@@ -6,6 +6,11 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { initializeLevels, getLevels, getLevelSource, LEVELS } from '@/lib/levels';
 import './styles/globals.css';
 
+// Load turn system dev utilities (DEV mode only)
+if (import.meta.env.DEV) {
+  import('@/lib/dev/turnUtils');
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

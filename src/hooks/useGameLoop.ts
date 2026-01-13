@@ -22,6 +22,13 @@ export function useGameLoop(
   const endGame = useGameStore((state) => state.endGame);
   const updateTime = useGameStore((state) => state.updateTime);
 
+  // Turn system state and actions (Phase 1)
+  const turnState = useGameStore((state) => state.turnState);
+  const incrementTick = useGameStore((state) => state.incrementTick);
+  const processCommandQueue = useGameStore((state) => state.processCommandQueue);
+  const updateTurnTimer = useGameStore((state) => state.updateTurnTimer);
+  const checkPhaseTransitions = useGameStore((state) => state.checkPhaseTransitions);
+
   const animationFrameRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -35,13 +42,30 @@ export function useGameLoop(
       const gameLoop = () => {
         perfBudget.startFrame();
 
+        // 1. TICK INCREMENT (deterministic counter) - Phase 1
+        perfBudget.measure('tick', () => {
+          incrementTick();
+        });
+
         const currentTime = performance.now();
         const elapsed = currentTime - startTime;
 
         // Update time in store
         updateTime(elapsed);
 
-        // Process delayed events
+        // 2. TURN TIMER UPDATE - Phase 1
+        if (turnState.enabled && turnState.phase === 'your-turn') {
+          updateTurnTimer();
+        }
+
+        // 3. COMMAND QUEUE PROCESSING (realtime commands) - Phase 1
+        if (turnState.enabled) {
+          perfBudget.measure('command-queue', () => {
+            processCommandQueue();
+          });
+        }
+
+        // 4. PROCESS DELAYED EVENTS (existing system - level events)
         perfBudget.measure('gameLogic', () => {
           eventQueue.forEach((event, index) => {
             if (!event.executed && elapsed >= event.delay) {
@@ -57,6 +81,11 @@ export function useGameLoop(
             return; // Stop loop
           }
         });
+
+        // 5. TURN PHASE TRANSITIONS - Phase 1 (basic)
+        if (turnState.enabled) {
+          checkPhaseTransitions();
+        }
 
         perfBudget.endFrame();
 
@@ -98,5 +127,10 @@ export function useGameLoop(
     eventQueue,
     endGame,
     updateTime,
+    turnState,
+    incrementTick,
+    processCommandQueue,
+    updateTurnTimer,
+    checkPhaseTransitions,
   ]);
 }
