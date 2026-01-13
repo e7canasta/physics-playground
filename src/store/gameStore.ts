@@ -20,11 +20,28 @@ import {
 import {
   createTurnRecord,
   shouldTurnTimeout,
-  shouldEndSimulation,
   canTransitionToPhase,
 } from '@/lib/turn/manager';
 import { calculateScore } from '@/lib/scoring/calculator';
 import type { LevelScore } from '@/types/scoring';
+import type { TurnState } from '@/types/turn';
+
+// Initial turn state constant - used for clean resets
+// This ensures turnState is always initialized consistently
+const INITIAL_TURN_STATE: TurnState = {
+  enabled: false,
+  mode: 'continuous',
+  currentTurn: 0,
+  phase: 'planning',
+  currentTick: 0,
+  turnStartTick: 0,
+  turnDurationTicks: 0,
+  turnTimeRemaining: 0,
+  commandsThisTurn: 0,
+  maxCommandsPerTurn: undefined,
+  commandQueue: [],
+  turnHistory: [],
+};
 
 export const useGameStore = create<GameState>()(
   devtools(
@@ -51,20 +68,8 @@ export const useGameStore = create<GameState>()(
         },
 
         // Turn-based system state (Phase 1)
-        turnState: {
-          enabled: false,
-          mode: 'continuous',
-          currentTurn: 0,
-          phase: 'planning',
-          currentTick: 0,
-          turnStartTick: 0,
-          turnDurationTicks: 0,
-          turnTimeRemaining: 0,
-          commandsThisTurn: 0,
-          maxCommandsPerTurn: undefined,
-          commandQueue: [],
-          turnHistory: [],
-        },
+        // Use constant to ensure consistent initialization
+        turnState: INITIAL_TURN_STATE,
 
         // Actions
         setEngine: (engine) => set({ engine }),
@@ -84,6 +89,13 @@ export const useGameStore = create<GameState>()(
             console.error('Engine not initialized');
             return;
           }
+
+          // DEFENSIVE: Force reset turnState BEFORE loading level
+          // This guarantees clean state even if persist/rehydration failed
+          console.log('[LoadLevel] Resetting turnState to clean defaults');
+          set({
+            turnState: { ...INITIAL_TURN_STATE },
+          });
 
           // Clear world
           Matter.Composite.clear(engine.world, false);
@@ -110,6 +122,18 @@ export const useGameStore = create<GameState>()(
             addEvent,
             engine
           );
+
+          // Auto-enable turn system if level has turnConfig
+          if (level.turnConfig) {
+            const { enableTurnSystem } = get();
+            console.log('[LoadLevel] Auto-enabling turn system for level', levelId);
+            enableTurnSystem(level.turnConfig);
+          } else {
+            // Disable turn system if level doesn't have turnConfig
+            const { disableTurnSystem } = get();
+            console.log('[LoadLevel] Disabling turn system for level', levelId);
+            disableTurnSystem();
+          }
 
           set({
             currentLevelId: levelId,
@@ -435,22 +459,26 @@ export const useGameStore = create<GameState>()(
             ? config.turnDuration * 60 // Convert seconds to ticks (60fps)
             : 0;
 
-          set((state) => ({
+          // EXPLICIT RESET: Don't use spread operator to avoid state contamination
+          // Always set all fields explicitly to guarantee clean initialization
+          set({
             turnState: {
-              ...state.turnState,
               enabled: true,
               mode: config.mode,
-              turnDurationTicks,
-              maxCommandsPerTurn: config.maxCommandsPerTurn,
+              currentTurn: 0,           // Always reset to 0
+              phase: 'planning',        // Always start in planning
               currentTick: 0,
-              currentTurn: 0,
-              phase: 'planning',
-              commandQueue: [],
-              turnHistory: [],
+              turnStartTick: 0,
+              turnDurationTicks,
+              turnTimeRemaining: 0,
+              commandsThisTurn: 0,
+              maxCommandsPerTurn: config.maxCommandsPerTurn,
+              commandQueue: [],         // Always empty
+              turnHistory: [],          // Always empty
             },
-          }));
+          });
 
-          console.log('[TurnSystem] Enabled with config:', config);
+          console.log('[TurnSystem] Enabled with clean reset, config:', config);
         },
 
         disableTurnSystem: () => {
@@ -484,6 +512,11 @@ export const useGameStore = create<GameState>()(
           const startTick = turnState.currentTick;
 
           set((state) => ({
+            // Activate physics (Worms-style: physics runs during your turn!)
+            isPlaying: true,
+            startTime: performance.now(),
+            isFinished: false,
+
             turnState: {
               ...state.turnState,
               currentTurn: newTurnNumber,
@@ -495,15 +528,15 @@ export const useGameStore = create<GameState>()(
           }));
 
           console.log(
-            `[TurnSystem] Turn ${newTurnNumber} started at tick ${startTick}`
+            `[TurnSystem] Turn ${newTurnNumber} started at tick ${startTick} (physics ACTIVE)`
           );
         },
 
         endTurn: () => {
-          const { turnState } = get();
+          const { turnState, winCondition } = get();
 
-          // Validate transition
-          if (!canTransitionToPhase(turnState.phase, 'simulating')) {
+          // Can end turn from 'your-turn' phase
+          if (turnState.phase !== 'your-turn') {
             console.warn(
               `[TurnSystem] Cannot end turn from phase "${turnState.phase}"`
             );
@@ -520,25 +553,33 @@ export const useGameStore = create<GameState>()(
             )
             .map((cmd) => cmd.command);
 
+          // Check win condition
+          const hasWon = winCondition ? winCondition() : false;
+
           // Create turn record using helper
           const turnRecord = createTurnRecord(
             turnState.currentTurn,
             turnState.turnStartTick,
             turnState.currentTick,
             commandsIssued,
-            'continue'
+            hasWon ? 'win' : 'continue'
           );
 
+          // Worms-style: End turn goes directly to results (physics stops)
+          // No "simulating" phase needed - physics was already running!
           set((state) => ({
+            isPlaying: false, // Stop physics
+            isFinished: hasWon, // Mark as finished if won
+
             turnState: {
               ...state.turnState,
-              phase: 'simulating',
+              phase: 'results',
               turnHistory: [...state.turnState.turnHistory, turnRecord],
             },
           }));
 
           console.log(
-            `[TurnSystem] Turn ${turnState.currentTurn} ended, transitioning to simulation`
+            `[TurnSystem] Turn ${turnState.currentTurn} ended${hasWon ? ' (WIN!)' : ''}, transitioning to results`
           );
         },
 
@@ -743,77 +784,41 @@ export const useGameStore = create<GameState>()(
         },
 
         checkPhaseTransitions: () => {
-          const { turnState, isFinished } = get();
+          const { turnState, winCondition } = get();
 
           if (!turnState.enabled) return;
 
           switch (turnState.phase) {
-            case 'simulating': {
-              // Check if we should end simulation
-              // Simulation ends when all commands are executed and physics time elapsed
-              const hasExecutingCommands = turnState.commandQueue.some(
-                (cmd) =>
-                  cmd.status === 'pending-api' ||
-                  cmd.status === 'ready' ||
-                  (cmd.status === 'executed' &&
-                    cmd.executedAtTick &&
-                    turnState.currentTick - cmd.executedAtTick < 60)
-              );
-
-              const physicsSimulationTicks = 600; // Default: 10 seconds @ 60fps
-              const simulationStartTick = turnState.turnStartTick; // Simulation starts when turn ended
-
-              if (
-                shouldEndSimulation(
-                  simulationStartTick,
-                  turnState.currentTick,
-                  physicsSimulationTicks,
-                  hasExecutingCommands
-                )
-              ) {
-                // Check if level was won during simulation
-                if (isFinished) {
-                  console.log('[TurnSystem] Level won during turn!');
-                  // Transition to results with win
-                  const lastTurn = turnState.turnHistory[turnState.turnHistory.length - 1];
-                  if (lastTurn) {
-                    // Update last turn result to 'win'
-                    set((state) => ({
-                      turnState: {
-                        ...state.turnState,
-                        phase: 'results',
-                        turnHistory: state.turnState.turnHistory.map((turn, i) =>
-                          i === state.turnState.turnHistory.length - 1
-                            ? { ...turn, result: 'win' as const }
-                            : turn
-                        ),
-                      },
-                    }));
-                  }
-                } else {
-                  // Simulation ended without win, transition to results
-                  console.log('[TurnSystem] Simulation phase complete, moving to results');
-                  set((state) => ({
-                    turnState: {
-                      ...state.turnState,
-                      phase: 'results',
-                    },
-                  }));
-                }
+            case 'your-turn': {
+              // Worms-style: Check for win DURING the turn
+              if (winCondition && winCondition()) {
+                console.log('[TurnSystem] Level won during turn! Auto-ending...');
+                get().endTurn(); // This will handle win and transition to results
               }
+              // Timer timeout is handled in updateTurnTimer()
               break;
             }
 
             case 'results': {
               // Results phase: waiting for user decision (next turn or retry level)
-              // This is manual, but we can auto-transition to next turn if needed
-              // For now, keep in results until user action
+              // This is manual - user must click continue or retry
               break;
             }
 
             case 'planning':
-            case 'your-turn':
-              // These phases transition manually (startTurn, endTurn)
+              // Planning phase transitions manually (user clicks START TURN)
+              break;
+
+            case 'simulating':
+              // Legacy phase - should not be used in Worms-style flow
+              // If we somehow end up here, transition to results
+              console.warn('[TurnSystem] In legacy "simulating" phase, transitioning to results');
+              set((state) => ({
+                turnState: {
+                  ...state.turnState,
+                  phase: 'results',
+                },
+              }));
               break;
 
             default:
@@ -847,6 +852,14 @@ export const useGameStore = create<GameState>()(
         partialize: (state) => ({
           progress: state.progress, // Only persist progress
         }),
+        // Force reset turnState on rehydration to prevent state corruption
+        // This ensures clean state even if localStorage somehow contains old turnState data
+        onRehydrateStorage: () => (state) => {
+          if (state) {
+            console.log('[Persist] Rehydrating state, resetting turnState to clean defaults');
+            state.turnState = { ...INITIAL_TURN_STATE };
+          }
+        },
       }
     ),
     {
