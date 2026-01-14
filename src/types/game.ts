@@ -58,12 +58,21 @@ export interface Level {
   setup: LevelSetupFunction;
 }
 
+export type SimulationState = 'idle' | 'running' | 'paused' | 'finished';
+
 export interface GameState {
-  // Simulation state
+  // Simulation state (new state machine)
+  simulationState: SimulationState;
+
+  // Simulation state (deprecated - kept for backwards compatibility)
   isPlaying: boolean;
   isFinished: boolean;
+
+  // Time tracking
   time: number;
   startTime: number;
+  totalPausedTime: number; // Accumulated pause duration (ms)
+  pausedAt: number | null; // Timestamp when paused (ms)
 
   // View state
   currentView: 'menu' | 'game' | 'sandbox';
@@ -93,6 +102,8 @@ export interface GameState {
   addAction: (action: GameAction) => void;
   removeAction: (index: number) => void;
   runSimulation: () => void;
+  pauseSimulation: () => void; // Pause simulation (freeze physics, allow editing)
+  resumeSimulation: () => void; // Resume simulation (convert ghosts to real, continue)
   reset: () => void;
   clearAll: () => void;
   endGame: (success: boolean) => void;

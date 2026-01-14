@@ -499,3 +499,136 @@ else stars = 1;
 2. **Error boundaries** - para fallos de Physics Engine
 3. **Optimización de bundle** - code splitting por nivel
 4. **Accessibility** - keyboard navigation, ARIA labels
+
+---
+
+## ADR-012: Pause/Resume System con State Machine
+
+**Fecha**: 2026-01-13
+**Estado**: ✅ Implementado
+
+### Contexto
+Los usuarios querían poder pausar la simulación en medio del juego para agregar o quitar objetos, y luego continuar desde ese punto.
+
+### Problema
+El estado anterior usaba booleans (`isPlaying`, `isFinished`) que no modelaban bien el flujo:
+- No había estado "pausado" explícito
+- Agregar objetos durante pausa no era posible
+- No había forma de distinguir entre "nunca corrió" y "pausado"
+
+### Decisión
+**Reemplazar booleans con State Machine**
+
+```typescript
+type SimulationState = 'idle' | 'running' | 'paused' | 'finished'
+
+// Transiciones:
+idle → running (Run)
+running → paused (Pause)
+paused → running (Resume)
+running → finished (Win)
+```
+
+### Implementación
+
+#### 1. Nuevos campos en GameState
+```typescript
+simulationState: SimulationState;
+totalPausedTime: number;  // Acumulado de pausas
+pausedAt: number | null;  // Timestamp cuando se pausó
+```
+
+#### 2. Nuevas acciones
+```typescript
+pauseSimulation()   // Congela physics, permite edición
+resumeSimulation()  // Convierte ghosts nuevos → real, continúa
+```
+
+#### 3. Lógica de tiempo correcta
+```typescript
+// elapsed accounting for pauses
+const elapsed = (currentTime - startTime) - totalPausedTime;
+```
+
+Esto asegura que eventos con delay (`"add ball after 3 seconds"`) se disparen en el momento correcto incluso después de múltiples pausas.
+
+#### 4. useGameLoop actualizado
+```typescript
+if (simulationState === 'running') {
+  Matter.Runner.run(runner, engine);
+  // game loop activo
+}
+else if (simulationState === 'paused') {
+  Matter.Runner.stop(runner);
+  // NO limpiamos el mundo - Matter.js sigue renderizando
+  // Usuario puede agregar/quitar ghosts
+}
+```
+
+#### 5. Ghost Bodies = Universal Pattern
+Los ghost bodies funcionan igual en `idle` y `paused`:
+- Semi-transparentes, no colisionan
+- Al correr/resumir → se convierten en cuerpos reales
+- Mismo mecanismo visual, UX consistente
+
+### Alternativas Consideradas
+
+#### ❌ Opción A: Dos booleans separados
+```typescript
+isPaused: boolean
+isPlaying: boolean
+```
+**Rechazado:** Estados ambiguos posibles (`isPaused=true` + `isPlaying=true` = ?)
+
+#### ❌ Opción B: Renderizado manual (estilo p5.js)
+```typescript
+function draw() {
+  // Dibujar todo manualmente cada frame
+}
+```
+**Rechazado:**
+- Refactor mayor
+- Perdemos rendering optimizado de Matter.js
+- No hay beneficio sobre el approach actual
+
+#### ✅ Opción C: State Machine (elegido)
+**Ventajas:**
+- Estados claros y no ambiguos
+- Fácil de extender (slow-motion, rewind, etc.)
+- Patrón estándar en game engines
+
+### Razones
+1. **Claridad** - Cada estado tiene operaciones permitidas claras
+2. **Matter.js sigue controlando canvas** - Solo pausamos/resumimos el runner
+3. **Ghost bodies reutilizados** - Mismo patrón para idle y paused
+4. **Tiempo correcto** - totalPausedTime asegura eventos con delay funcionan
+5. **Backwards compatible** - Mantuvimos isPlaying/isFinished deprecated temporalmente
+
+### Consecuencias
+
+#### ✅ Positivas
+- UX mejorado: usuarios pueden experimentar mid-game
+- Sin refactor del rendering loop
+- Código más claro y mantenible
+- Fácil de extender (slow-motion, frame stepping)
+- Time tracking robusto
+
+#### ⚠️ Trade-offs
+- Más complejidad en state management
+- Necesita documentación clara de transiciones
+
+#### 🔮 Futuro
+Con esta base podemos agregar fácilmente:
+- **Slow motion** - `engine.timing.timeScale = 0.25`
+- **Rewind** - Guardar snapshots del world
+- **Frame stepping** - Pause + avanzar frame por frame
+
+### Testing
+- ✅ Type check: Pasó sin errores
+- ✅ Build: Compiló exitosamente
+- 🔄 Manual testing: Pendiente verificación de usuario
+
+### Referencias
+- Diseño detallado: `docs/PAUSE_RESUME_DESIGN.md`
+- Patrón inspirado en Unity (Time.timeScale = 0 para pause)
+- State machines: Patrón estándar en Godot, Phaser, etc.

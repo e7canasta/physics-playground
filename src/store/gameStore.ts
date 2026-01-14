@@ -15,10 +15,13 @@ export const useGameStore = create<GameState>()(
     persist(
       (set, get) => ({
         // Initial state
-        isPlaying: false,
-        isFinished: false,
+        simulationState: 'idle' as const,
+        isPlaying: false, // deprecated
+        isFinished: false, // deprecated
         time: 0,
         startTime: 0,
+        totalPausedTime: 0,
+        pausedAt: null,
         currentView: 'menu',
         currentLevelId: null,
         pendingLevelId: null,
@@ -84,17 +87,26 @@ export const useGameStore = create<GameState>()(
             winCondition: () => Matter.Collision.collides(ball, goal) !== null,
             plannedActions: [],
             eventQueue: levelEvents, // Store level events in queue
-            isPlaying: false,
-            isFinished: false,
+            simulationState: 'idle',
+            isPlaying: false, // deprecated
+            isFinished: false, // deprecated
             time: 0,
             startTime: 0,
+            totalPausedTime: 0,
+            pausedAt: null,
             currentView: 'game',
           });
         },
 
         addAction: (action) => {
-          const { engine } = get();
+          const { engine, simulationState } = get();
           if (!engine) return;
+
+          // Allow adding in BOTH idle and paused states
+          if (simulationState !== 'idle' && simulationState !== 'paused') {
+            console.warn('Cannot add actions while simulation is running (pause first)');
+            return;
+          }
 
           try {
             // Create ghost preview body with ALL parameters from API
@@ -134,10 +146,17 @@ export const useGameStore = create<GameState>()(
         },
 
         removeAction: (index) => {
-          const { plannedActions, engine } = get();
+          const { plannedActions, engine, simulationState } = get();
+
+          // Allow removing in idle and paused states
+          if (simulationState !== 'idle' && simulationState !== 'paused') {
+            console.warn('Cannot remove actions while simulation is running');
+            return;
+          }
+
           const action = plannedActions[index];
 
-          // Remove preview body from world
+          // Remove preview body from world (whether ghost or real)
           if (action.previewBody && engine) {
             Matter.World.remove(engine.world, action.previewBody);
           }
@@ -227,13 +246,82 @@ export const useGameStore = create<GameState>()(
           console.log(`[runSimulation] Total events in queue: ${simulationEvents.length}`);
 
           set({
-            isPlaying: true,
+            simulationState: 'running',
+            isPlaying: true, // deprecated - for backwards compatibility
             startTime: performance.now(),
             time: 0,
+            totalPausedTime: 0,
+            pausedAt: null,
             currentBall: ball,
             winCondition: () => Matter.Collision.collides(ball, goal) !== null,
             eventQueue: simulationEvents,
             plannedActions: storedActions, // Keep the stored actions
+          });
+        },
+
+        pauseSimulation: () => {
+          const { simulationState } = get();
+
+          // Can only pause if running
+          if (simulationState !== 'running') {
+            console.warn('Cannot pause: not running');
+            return;
+          }
+
+          const now = performance.now();
+
+          set({
+            simulationState: 'paused',
+            isPlaying: false, // deprecated - for backwards compatibility
+            pausedAt: now,
+          });
+        },
+
+        resumeSimulation: () => {
+          const { simulationState, pausedAt, totalPausedTime, engine, plannedActions } = get();
+
+          // Can only resume if paused
+          if (simulationState !== 'paused') {
+            console.warn('Cannot resume: not paused');
+            return;
+          }
+
+          if (!engine || pausedAt === null) return;
+
+          // Calculate how long we were paused
+          const pauseDuration = performance.now() - pausedAt;
+
+          // Convert any new ghost bodies (added during pause) to real bodies
+          const updatedActions = plannedActions.map((action) => {
+            if (action.previewBody && action.previewBody.isStatic && action.previewBody.isSensor) {
+              // This is a ghost - convert to real body
+              console.log('[resumeSimulation] Converting ghost to real body:', action.params);
+
+              // Remove ghost
+              Matter.World.remove(engine.world, action.previewBody);
+
+              // Create real body with same params
+              const params: AddObjectParams = {
+                ...action.params,
+                isGhost: false,
+              };
+              const result = addObjectToWorld(engine.world, params);
+
+              // Return updated action
+              return {
+                ...action,
+                previewBody: result.body,
+              };
+            }
+            return action;
+          });
+
+          set({
+            simulationState: 'running',
+            isPlaying: true, // deprecated - for backwards compatibility
+            pausedAt: null,
+            totalPausedTime: totalPausedTime + pauseDuration,
+            plannedActions: updatedActions,
           });
         },
 
@@ -282,8 +370,16 @@ export const useGameStore = create<GameState>()(
               }, 0);
             }
 
-            // Stop simulation
-            set({ isPlaying: false, isFinished: false, time: 0, startTime: 0 });
+            // Stop simulation and return to idle state
+            set({
+              simulationState: 'idle',
+              isPlaying: false, // deprecated
+              isFinished: false, // deprecated
+              time: 0,
+              startTime: 0,
+              totalPausedTime: 0,
+              pausedAt: null,
+            });
           }
         },
 
@@ -324,8 +420,9 @@ export const useGameStore = create<GameState>()(
             const newUnlockedIndex = Math.max(progress.unlockedIndex, currentLevelId + 1);
 
             set({
-              isFinished: true,
-              isPlaying: false,
+              simulationState: 'finished',
+              isFinished: true, // deprecated
+              isPlaying: false, // deprecated
               progress: {
                 unlockedIndex: newUnlockedIndex,
                 stars: newStars,

@@ -8,15 +8,16 @@ import { useGameStore } from '@/store/gameStore';
  * - Checks win condition every frame
  * - Processes delayed events
  * - Updates time
+ * - Handles pause/resume
  */
 export function useGameLoop(
   engine: Matter.Engine | null,
   runner: Matter.Runner | null
 ) {
-  const isPlaying = useGameStore((state) => state.isPlaying);
-  const isFinished = useGameStore((state) => state.isFinished);
+  const simulationState = useGameStore((state) => state.simulationState);
   const winCondition = useGameStore((state) => state.winCondition);
   const startTime = useGameStore((state) => state.startTime);
+  const totalPausedTime = useGameStore((state) => state.totalPausedTime);
   const eventQueue = useGameStore((state) => state.eventQueue);
   const endGame = useGameStore((state) => state.endGame);
   const updateTime = useGameStore((state) => state.updateTime);
@@ -26,22 +27,27 @@ export function useGameLoop(
   useEffect(() => {
     if (!engine || !runner) return;
 
-    if (isPlaying && !isFinished) {
-      // Start the physics runner
+    // STATE: running
+    if (simulationState === 'running') {
+      // Start physics
       Matter.Runner.run(runner, engine);
 
-      // Game loop
+      // Start game loop
       const gameLoop = () => {
         const currentTime = performance.now();
-        const elapsed = currentTime - startTime;
+
+        // Correct elapsed time accounting for pauses
+        const elapsed = currentTime - startTime - totalPausedTime;
 
         // Update time in store
         updateTime(elapsed);
 
-        // Process delayed events
+        // Process delayed events (only if not executed yet)
         eventQueue.forEach((event, index) => {
           if (!event.executed && elapsed >= event.delay) {
-            console.log(`[useGameLoop] Executing event ${index} at ${(elapsed / 1000).toFixed(2)}s (delay was ${(event.delay / 1000).toFixed(2)}s)`);
+            console.log(
+              `[useGameLoop] Executing event ${index} at ${(elapsed / 1000).toFixed(2)}s (delay was ${(event.delay / 1000).toFixed(2)}s)`
+            );
             event.action();
             event.executed = true;
           }
@@ -53,19 +59,33 @@ export function useGameLoop(
           return; // Stop loop
         }
 
-        // Continue loop if still playing
-        if (useGameStore.getState().isPlaying && !useGameStore.getState().isFinished) {
+        // Continue loop if still running
+        const currentState = useGameStore.getState().simulationState;
+        if (currentState === 'running') {
           animationFrameRef.current = requestAnimationFrame(gameLoop);
         }
       };
 
-      // Start the game loop
       animationFrameRef.current = requestAnimationFrame(gameLoop);
-    } else {
-      // Stop the physics runner
+    }
+    // STATE: paused
+    else if (simulationState === 'paused') {
+      // Stop physics runner (freezes simulation)
       Matter.Runner.stop(runner);
 
-      // Cancel animation frame
+      // Stop game loop
+      if (animationFrameRef.current !== null) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
+
+      // NOTE: We do NOT clear the world!
+      // Matter.js renderer keeps drawing the frozen state
+      // User can now add/remove ghost bodies
+    }
+    // STATE: idle or finished
+    else {
+      Matter.Runner.stop(runner);
       if (animationFrameRef.current !== null) {
         cancelAnimationFrame(animationFrameRef.current);
         animationFrameRef.current = null;
@@ -74,9 +94,7 @@ export function useGameLoop(
 
     // Cleanup
     return () => {
-      if (runner) {
-        Matter.Runner.stop(runner);
-      }
+      Matter.Runner.stop(runner);
       if (animationFrameRef.current !== null) {
         cancelAnimationFrame(animationFrameRef.current);
       }
@@ -84,10 +102,10 @@ export function useGameLoop(
   }, [
     engine,
     runner,
-    isPlaying,
-    isFinished,
-    winCondition,
+    simulationState,
     startTime,
+    totalPausedTime,
+    winCondition,
     eventQueue,
     endGame,
     updateTime,
